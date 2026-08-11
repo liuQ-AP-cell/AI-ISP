@@ -1,0 +1,173 @@
+{
+  "manifest_version": "6.3.0-engineering",
+  "architecture_version": "6.3",
+  "v6_3_architecture_frozen": true,
+  "selected_candidate_id": "P36H-16",
+  "development_selected": false,
+  "selection_evidence": "engineering_candidate_only",
+  "lite_sca_target_pending": true,
+  "dynamic_affine_target_pending": true,
+  "target_validated": false,
+  "release_ready": false,
+  "smoke_only": true,
+  "profile_mode": "smoke",
+  "scope": "RYYB main+tele single static mixed-precision model",
+  "model_name": "Conditional MobileNAFNet Dark Preview V6.3",
+  "input": {
+    "packed_raw": {
+      "shape": [
+        1,
+        4,
+        32,
+        48
+      ],
+      "dtype": "float16"
+    },
+    "condition": {
+      "shape": [
+        1,
+        24
+      ],
+      "dtype": "float32",
+      "cast_count": 1
+    },
+    "channels": [
+      "R",
+      "Yr",
+      "Yb",
+      "B"
+    ]
+  },
+  "output": {
+    "noise_pred": {
+      "shape": [
+        1,
+        4,
+        32,
+        48
+      ],
+      "dtype": "float16"
+    }
+  },
+  "release_shape_target": [
+    1,
+    4,
+    768,
+    1024
+  ],
+  "precision_policy": "fixed_v6_3_mixed_lsqplus",
+  "artifact_layout": "single_static_ryyb_4x3_v6_3_smoke",
+  "artifacts": {
+    "atc_compile_report": {
+      "path": "om/atc_compile_report_v6_3.json",
+      "sha256": "763cc53b9f5198aa2c15196200e2c56b2a22787daaadb9e074bc99848ce9d498"
+    },
+    "bpc_profiles": {
+      "path": "bpc_profiles_ryyb.json",
+      "sha256": "f1cb9e27ab0a5629853b400fc4d9717df7ba3289e9de0f9ee09b8d2b4a55d739"
+    },
+    "buffer_contract": {
+      "path": "buffer_contract_v1.json",
+      "sha256": "59c9f28f0586bbd583c2525423b110415d7d5a239a97737f4e75234cd1e16345"
+    },
+    "buffer_contract_simulation": {
+      "path": "buffer_contract_simulation.json",
+      "sha256": "41f3243554e5465e89ead7e7d460f920303ecd42c903bee16da9f9e8d3044d6c"
+    },
+    "condition_schema": {
+      "path": "condition_schema_v2.json",
+      "sha256": "87457b84e4212c158409bccfb42f0aaa31103b2609cf3ae71989dded178c03f4"
+    },
+    "development_selection": {
+      "path": "development_selection_v6_3.json",
+      "sha256": "50211e74d7a59cf8e1b165fd75131acfc7966af3b2391a6023fce1e23d9365ea"
+    },
+    "dynamic_affine_audit": {
+      "path": "dynamic_affine_integer_audit_v6_3.json",
+      "sha256": "92f4a6a94d1e6cae53aa050d181ee5480ef963129da5ddcf95cbb1545095d444"
+    },
+    "lite_sca_audit": {
+      "path": "lite_sca_quantization_audit_v6_3.json",
+      "sha256": "d64cfa15f6ad2e2be5f9327361aa5bf0377fa632f7e2b46cb949674b368a26ca"
+    },
+    "lsc_profiles": {
+      "path": "lsc_profiles_ryyb.json",
+      "sha256": "3349c6901c81551808339e2f15ad2792b18f05069f7f1edac3e544c893cfca81"
+    },
+    "noise_profiles": {
+      "path": "noise_profiles_ryyb.json",
+      "sha256": "720d22f2b1ce27c0c415a7df4a739c4a3ff77ad1cd8e329fd5169a7ac6e90e2c"
+    },
+    "onnx": {
+      "path": "dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+      "sha256": "dc7392b649675f8b5bd4eb09c5508fb12d1de33269b439a109907b7075660e17"
+    },
+    "onnx_export_report": {
+      "path": "onnx_export_report.json",
+      "sha256": "b1ac83bc0e0401e6f303553d046020a7b91ad374affef93714a7fbf805a4410e"
+    },
+    "quant_policy": {
+      "path": "quant_policy_v6_3_mixed.json",
+      "sha256": "a868d45588abcd160d3f5ddf504d5537cab5268dd6cacfc6d89858987ee283fb"
+    },
+    "raw_domain_profile": {
+      "path": "raw_domain_profile_v6_3.json",
+      "sha256": "16ef8a4a71e51c3b7e83b836543402a420fcbeb2c543c7098656b9c3937c5f83"
+    },
+    "reference_isp_profile": {
+      "path": "reference_isp_profile.json",
+      "sha256": "132b42d5f2f7e9d6dda629b66d1040f56856428943958e4e9a77f7c227f587d8"
+    },
+    "selection_report": {
+      "path": "selection_report_v6_3.md",
+      "sha256": "41a03cb6622a1d5d1def52326e6efce19d86487a1eea6f1379a99aecf23aba68"
+    },
+    "sensor_profiles": {
+      "path": "sensor_profiles_ryyb.json",
+      "sha256": "6d8e914812878d29e0a22a5dab6f635ea76592bd0060d0c96b3b1bfa866eccc0"
+    },
+    "topology": {
+      "path": "topology_v6_3.json",
+      "sha256": "df2d01d6f4ffc269eb888898251bc866b0e24cde80ba6c09a8576ccc1478f9c0"
+    },
+    "unpack_profiles": {
+      "path": "unpack_profiles_ryyb.json",
+      "sha256": "4b7f23e661416e9c5c7292e3d4e996e51b7b0c3e8b39736f7f024efb62d4226f"
+    },
+    "weights": {
+      "path": "model_v6_3_mixed_qat.safetensors",
+      "sha256": "82f8b8a2439bd5a899a81eb1db06f8b29fcd0d7f5f8500755304c8d5a1706b49"
+    }
+  },
+  "unpack_profile_hash": "4b7f23e661416e9c5c7292e3d4e996e51b7b0c3e8b39736f7f024efb62d4226f",
+  "bpc_profile_hash": "f1cb9e27ab0a5629853b400fc4d9717df7ba3289e9de0f9ee09b8d2b4a55d739",
+  "lsc_profile_hash": "3349c6901c81551808339e2f15ad2792b18f05069f7f1edac3e544c893cfca81",
+  "buffer_contract_version": "v1",
+  "om": {
+    "available": false,
+    "path": "om/dark_preview_ryyb_4x3_v6_3_int8_fp16.om",
+    "sha256": ""
+  },
+  "latency_budget_ms": {
+    "p50": 6.0,
+    "p95": 8.0,
+    "p99": 9.0,
+    "hard_timeout": 10.0
+  },
+  "buffer_contract": {
+    "extra_cpu_memcpy_bytes_per_frame": 0,
+    "fd_import": "stream_init_once",
+    "per_frame_map_unmap": false,
+    "fence_sync_optimization_target_ms": 0.2
+  },
+  "mandatory_target_validation": [
+    "真实主摄/长焦RYYB完整训练、盲测及分桶画质",
+    "BPC状态、Profile与Hash准入通过",
+    "目标DDK Lite-SCA无CPU/GPU或未批准FP16回退",
+    "目标DDK Dynamic Affine无FP16回退且dynamic_affine_target_pending=false",
+    "麒麟9000 100% NPU且CPU/GPU回退为0",
+    "AI节点6/8/9/10ms和整条Photo Preview 30fps",
+    "DMA-BUF/Fence/Cache/0-byte CPU memcpy",
+    "10000帧、10/30分钟热稳态、功耗、内存及Camera切换"
+  ]
+}

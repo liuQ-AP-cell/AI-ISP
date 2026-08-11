@@ -41,8 +41,8 @@ Status ValidateAiAdmission(const RyybFrameDescriptor& frame, const AdmissionPoli
       return Status::kInvalidMetadata;
     }
   }
-  if (frame.raw_domain_state != RawDomainState::kLinearPostBlcLscPreDgain ||
-      !frame.blc_applied || !frame.lsc_applied) {
+  if (frame.raw_domain_state != RawDomainState::kLinearPostBlcBpcLscPreDgain ||
+      !frame.blc_applied || !frame.bpc_applied || !frame.lsc_applied) {
     return Status::kInvalidMetadata;
   }
   if ((!policy.raw_domain_profile_hash.empty() &&
@@ -52,10 +52,13 @@ Status ValidateAiAdmission(const RyybFrameDescriptor& frame, const AdmissionPoli
   }
   const auto expected_lsc =
       frame.camera == CameraId::kMain ? policy.main_lsc_profile_hash : policy.tele_lsc_profile_hash;
+  const auto expected_bpc =
+      frame.camera == CameraId::kMain ? policy.main_bpc_profile_hash : policy.tele_bpc_profile_hash;
   const auto expected_unpack = frame.camera == CameraId::kMain
                                    ? policy.main_unpack_profile_hash
                                    : policy.tele_unpack_profile_hash;
-  if ((!expected_lsc.empty() && frame.lsc_profile_hash != expected_lsc) ||
+  if ((!expected_bpc.empty() && frame.bpc_profile_hash != expected_bpc) ||
+      (!expected_lsc.empty() && frame.lsc_profile_hash != expected_lsc) ||
       (!expected_unpack.empty() && frame.unpack_profile_hash != expected_unpack)) {
     return Status::kHashMismatch;
   }

@@ -1,4 +1,4 @@
-"""V6.1 三候选模拟门禁、确定性选优与落选可执行制品清理。"""
+"""V6.3 三候选模拟门禁、确定性选优与落选可执行制品清理。"""
 
 from __future__ import annotations
 
@@ -6,6 +6,9 @@ from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
 import shutil
+
+
+V6_3_CANDIDATE_IDS = {"M112-16", "S3-48-16", "P36H-16"}
 
 
 @dataclass(frozen=True)
@@ -58,8 +61,8 @@ def _quality_equivalent(left: CandidateMetrics, right: CandidateMetrics) -> bool
 def select_best_candidate(candidates: list[CandidateMetrics]) -> tuple[CandidateMetrics, dict[str, object]]:
     """先过硬门槛，再按画质等价→MAC→Activation→Cast/QDQ→ORT→体积选唯一方案。"""
 
-    if {item.candidate_id for item in candidates} != {"P10-16", "P18-16", "P36-16"}:
-        raise ValueError("V6.1 必须且只能比较 P10-16/P18-16/P36-16")
+    if {item.candidate_id for item in candidates} != V6_3_CANDIDATE_IDS:
+        raise ValueError("V6.3 必须且只能比较 M112-16/S3-48-16/P36H-16")
     failures = {item.candidate_id: item.hard_gate_failures() for item in candidates}
     passing = [item for item in candidates if not failures[item.candidate_id]]
     if not passing:
@@ -88,8 +91,12 @@ def select_best_candidate(candidates: list[CandidateMetrics]) -> tuple[Candidate
     )
     report = {
         "selected_candidate_id": selected.candidate_id,
-        "development_selected": True,
-        "precision_policy": "fixed_v6_mixed_lsqplus",
+        "development_selected": False,
+        "selection_evidence": "engineering_candidate_only",
+        "architecture_version": "6.3",
+        "v6_3_architecture_frozen": True,
+        "precision_policy": "fixed_v6_3_mixed_lsqplus",
+        "lite_sca_target_pending": True,
         "dynamic_affine_target_pending": True,
         "target_validated": False,
         "release_ready": False,
@@ -116,11 +123,11 @@ def converge_candidate_artifacts(
     selected_candidate_id: str,
     report: dict[str, object],
 ) -> dict[str, object]:
-    """删除落选候选可执行目录，仅在根目录保留不可执行指标摘要。"""
+    """收敛本轮工程评测目录；不把 smoke 赢家声明为开发定点。"""
 
     root = Path(candidate_root).resolve()
     root.mkdir(parents=True, exist_ok=True)
-    candidate_ids = {"P10-16", "P18-16", "P36-16"}
+    candidate_ids = V6_3_CANDIDATE_IDS
     if selected_candidate_id not in candidate_ids:
         raise ValueError("selected_candidate_id 非法")
     removed = []
@@ -136,7 +143,7 @@ def converge_candidate_artifacts(
         "removed_executable_candidates": removed,
         "loser_retention_policy": "metrics_hash_reason_only_non_executable",
     }
-    (root / "development_selection_v6_1.json").write_text(
+    (root / "development_selection_v6_3.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return summary

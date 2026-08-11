@@ -10,7 +10,7 @@ import torch
 from torch import nn
 import torch_pruning as tp
 
-from ai_isp.models.mobile_nafnet import MobileNAFBlockDW, MobileNAFNetW16
+from ai_isp.models.mobile_nafnet import LiteSCA, MobileNAFBlockDW, MobileNAFNetW16
 from ai_isp.models.static_simple_gate import StaticSimpleGate
 
 
@@ -134,7 +134,7 @@ class NAFNetPruningValidator:
 
     def __init__(self, round_to: int = 16) -> None:
         if round_to != 16:
-            raise ValueError("V6.1 结构化剪枝只允许 round_to=16")
+            raise ValueError("V6.3 结构化剪枝只允许 round_to=16")
         self.round_to = round_to
 
     def build_dependency_graph(
@@ -165,8 +165,13 @@ class NAFNetPruningValidator:
                 continue
             if module.spatial_expand.out_channels % 2 or module.channel_expand.out_channels % 2:
                 raise ValueError("Gate 展开通道必须为偶数")
+            module.channels = module.spatial_expand.in_channels
             module.spatial_gate.channels = module.spatial_expand.out_channels // 2
             module.channel_gate.channels = module.channel_expand.out_channels // 2
+            if isinstance(module.lite_sca, LiteSCA):
+                # Stage 根通道和 Gate 隐藏通道分两次 DependencyGroup 裁剪。
+                # 中间状态下 Lite-SCA 仍跟随 Gate 输出，不能提前改成主干宽度。
+                module.lite_sca.channels = module.lite_sca.channel_conv.in_channels
         if isinstance(model, MobileNAFNetW16):
             model.film_stage2.channels = model.downs[0].out_channels
             model.film_stage3.channels = model.downs[1].out_channels
@@ -261,6 +266,14 @@ class NAFNetPruningValidator:
                     issues.append(ValidationIssue(name, "Channel Expand 必须保持 2C"))
                 if module.spatial_project.out_channels != channels or module.channel_project.out_channels != channels:
                     issues.append(ValidationIssue(name, "残差投影输出必须与主干同宽"))
+                if isinstance(module.lite_sca, LiteSCA):
+                    if module.lite_sca.channels != channels:
+                        issues.append(ValidationIssue(name, "Lite-SCA 静态通道属性与主干不一致"))
+                    if (
+                        module.lite_sca.channel_conv.in_channels != channels
+                        or module.lite_sca.channel_conv.out_channels != channels
+                    ):
+                        issues.append(ValidationIssue(name, "Lite-SCA C×C Conv 必须随 Stage 同步剪枝"))
         for name, parameter in model.named_parameters():
             if name.endswith(("beta", "gamma", "scale")) and (parameter.ndim != 4 or parameter.shape[0] != 1):
                 issues.append(ValidationIssue(name, "残差缩放参数必须为 1×C×1×1"))
@@ -283,7 +296,7 @@ class NAFNetPruningValidator:
 
 
 class StructuredMobileNAFPruner:
-    """按 Stage 重要度渐进生成 V6.1 固定 16 对齐候选。"""
+    """按 Stage 重要度渐进生成 V6.3 固定 16 对齐候选。"""
 
     def __init__(self, validator: NAFNetPruningValidator | None = None) -> None:
         self.validator = validator or NAFNetPruningValidator()
@@ -407,13 +420,13 @@ class StructuredMobileNAFPruner:
         calibration_batches: Iterable[tuple[torch.Tensor, torch.Tensor]],
         target_channels: tuple[int, int, int, int],
     ) -> PruningReport:
-        """真实裁剪到 P10-16/P18-16/P36-16 的精确发布拓扑。"""
+        """真实裁剪到指定的四级 16 对齐发布拓扑。"""
 
         if len(target_channels) != 4 or any(value <= 0 or value % 16 for value in target_channels):
             raise ValueError("目标 Feature Channels 必须包含四级正 16 对齐宽度")
         current = (model.intro.out_channels, *(layer.out_channels for layer in model.downs))
         if target_channels[0] != current[0]:
-            raise ValueError("V6.1 Intro/Stage1 不允许主动剪枝")
+            raise ValueError("Intro/Stage1 不允许主动剪枝")
         for index, (target, width, minimum) in enumerate(zip(target_channels, current, self.validator.minimum_widths)):
             if target > width or target < minimum:
                 raise ValueError(f"Stage{index} 目标宽度 {target} 超出 [{minimum},{width}]")

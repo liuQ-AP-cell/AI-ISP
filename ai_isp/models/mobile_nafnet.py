@@ -1,4 +1,4 @@
-"""V6.1 固定 RYYB 4:3 输入的 Conditional MobileNAFNet。"""
+"""V6.3 固定 RYYB 4:3 输入的 Conditional MobileNAFNet。"""
 
 from __future__ import annotations
 
@@ -13,15 +13,42 @@ from torch import nn
 from .static_simple_gate import StaticSimpleGate
 
 
-class MobileNAFBlockDW(nn.Module):
-    """仅由移动 NPU 白名单算子组成的双残差 NAF Block。"""
+class LiteSCA(nn.Module):
+    """V6.3 低分辨率通道校准：GAP→C×C Conv→HardSigmoid→Scale。"""
 
     def __init__(self, channels: int) -> None:
         super().__init__()
+        if channels <= 0 or channels % 16:
+            raise ValueError("Lite-SCA channels 必须为正数且按16对齐")
+        self.channels = int(channels)
+        self.pool = nn.AdaptiveAvgPool2d(1)
+        self.channel_conv = nn.Conv2d(channels, channels, 1)
+        # V6.3 QAT 转换器在副本上注入这些量化边界；FP32 模型保持纯净。
+        self.feature_quant: nn.Module = nn.Identity()
+        self.scale_quant: nn.Module = nn.Identity()
+        self.output_quant: nn.Module = nn.Identity()
+
+    def forward(self, feature: torch.Tensor) -> torch.Tensor:
+        if not torch.jit.is_tracing() and feature.shape[1] != self.channels:
+            raise ValueError("Lite-SCA Feature 通道与冻结拓扑不一致")
+        feature = self.feature_quant(feature)
+        scale = functional.hardsigmoid(self.channel_conv(self.pool(feature)))
+        scale = self.scale_quant(scale)
+        return self.output_quant(feature * scale)
+
+
+class MobileNAFBlockDW(nn.Module):
+    """仅由移动 NPU 白名单算子组成的双残差 NAF Block。"""
+
+    def __init__(self, channels: int, use_lite_sca: bool = False) -> None:
+        super().__init__()
         expanded = channels * 2
+        self.channels = int(channels)
+        self.use_lite_sca = bool(use_lite_sca)
         self.spatial_expand = nn.Conv2d(channels, expanded, 1)
         self.spatial_dw = nn.Conv2d(expanded, expanded, 3, padding=1, groups=expanded)
         self.spatial_gate = StaticSimpleGate(channels)
+        self.lite_sca: nn.Module = LiteSCA(channels) if use_lite_sca else nn.Identity()
         self.spatial_project = nn.Conv2d(channels, channels, 1)
         self.channel_expand = nn.Conv2d(channels, expanded, 1)
         self.channel_gate = StaticSimpleGate(channels)
@@ -33,7 +60,11 @@ class MobileNAFBlockDW(nn.Module):
         self.channel_residual_quant: nn.Module = nn.Identity()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        spatial = self.spatial_project(self.spatial_gate(self.spatial_dw(self.spatial_expand(x))))
+        spatial = self.spatial_expand(x)
+        spatial = self.spatial_dw(spatial)
+        spatial = self.spatial_gate(spatial)
+        spatial = self.lite_sca(spatial)
+        spatial = self.spatial_project(spatial)
         x = self.spatial_residual_quant(x + spatial * self.beta)
         channel = self.channel_project(self.channel_gate(self.channel_expand(x)))
         return self.channel_residual_quant(x + channel * self.gamma)
@@ -104,13 +135,15 @@ class UpsampleConv(nn.Module):
 
 @dataclass(frozen=True)
 class MobileNAFNetConfig:
+    architecture_version: str = "6.3"
     image_channels: int = 4
     base_width: int = 16
     encoder_blocks: tuple[int, int, int] = (2, 2, 4)
-    middle_blocks: int = 2
+    middle_blocks: int = 4
     decoder_blocks: tuple[int, int, int] = (2, 2, 2)
     condition_dim: int = 24
     feature_channels: tuple[int, int, int, int] | None = None
+    lite_sca_stages: tuple[str, ...] = ("encoder_stage_3", "middle")
 
 
 class MobileNAFNetW16(nn.Module):
@@ -120,8 +153,13 @@ class MobileNAFNetW16(nn.Module):
         super().__init__()
         self.config = config or MobileNAFNetConfig()
         cfg = self.config
+        if cfg.architecture_version != "6.3":
+            raise ValueError("main 分支只允许 V6.3 MobileNAFNet 架构")
         if cfg.condition_dim != 24:
-            raise ValueError("V6.1 Condition 维度必须为 24")
+            raise ValueError("Condition 维度必须为 24")
+        allowed_sca_stages = {"encoder_stage_3", "middle"}
+        if not set(cfg.lite_sca_stages).issubset(allowed_sca_stages):
+            raise ValueError("Lite-SCA 只允许位于 Encoder Stage3 和 Middle")
         widths = cfg.feature_channels or (
             cfg.base_width,
             cfg.base_width * 2,
@@ -132,14 +170,27 @@ class MobileNAFNetW16(nn.Module):
             raise ValueError("四级 Feature Channels 必须为正数且按 16 通道对齐")
         self.intro = nn.Conv2d(cfg.image_channels, widths[0], 3, padding=1)
         self.encoders = nn.ModuleList(
-            nn.Sequential(*(MobileNAFBlockDW(widths[index]) for _ in range(blocks)))
+            nn.Sequential(*(
+                MobileNAFBlockDW(
+                    widths[index],
+                    use_lite_sca=(
+                        index == 2 and "encoder_stage_3" in cfg.lite_sca_stages
+                    ),
+                )
+                for _ in range(blocks)
+            ))
             for index, blocks in enumerate(cfg.encoder_blocks)
         )
         self.downs = nn.ModuleList(
             nn.Conv2d(widths[index], widths[index + 1], 3, stride=2, padding=1)
             for index in range(3)
         )
-        self.middle = nn.Sequential(*(MobileNAFBlockDW(widths[3]) for _ in range(cfg.middle_blocks)))
+        self.middle = nn.Sequential(*(
+            MobileNAFBlockDW(
+                widths[3], use_lite_sca="middle" in cfg.lite_sca_stages
+            )
+            for _ in range(cfg.middle_blocks)
+        ))
         self.ups = nn.ModuleList(
             (
                 UpsampleConv(widths[3], widths[2]),
@@ -223,7 +274,8 @@ class MobileNAFNetW16(nn.Module):
         """返回不依赖 Python Pickle 的冻结拓扑描述。"""
 
         return {
-            "model": "Conditional MobileNAFNet Dark Preview V6.1",
+            "model": f"Conditional MobileNAFNet Dark Preview V{self.config.architecture_version}",
+            "architecture_version": self.config.architecture_version,
             "image_channels": self.config.image_channels,
             "base_width": self.config.base_width,
             "encoder_blocks": list(self.config.encoder_blocks),
@@ -232,6 +284,12 @@ class MobileNAFNetW16(nn.Module):
             "feature_channels": [self.downs[0].in_channels, *(layer.out_channels for layer in self.downs)],
             "condition_dim": 24,
             "film_injection": ["encoder_stage_2", "encoder_stage_3", "middle"],
+            "lite_sca_stages": list(self.config.lite_sca_stages),
+            "lite_sca_block_count": sum(
+                isinstance(module, LiteSCA) for module in self.modules()
+            ),
+            "layer_norm": False,
+            "upsample": "nearest_resize_plus_conv",
             "film_precision": {
                 "encoder_stage_2": "fp16",
                 "encoder_stage_3": "int8_dynamic_affine",
@@ -244,15 +302,35 @@ class MobileNAFNetW16(nn.Module):
 
 
 def build_mobile_nafnet_w16() -> MobileNAFNetW16:
-    """创建 V6.1 Dense W16 基线模型。"""
+    """创建 V6.3 Dense W16 冻结模型。"""
 
     return MobileNAFNetW16(MobileNAFNetConfig())
 
 
-def build_mobile_nafnet_from_topology(feature_channels: Sequence[int]) -> MobileNAFNetW16:
+def build_mobile_nafnet_from_topology(
+    feature_channels: Sequence[int],
+    *,
+    architecture_version: str = "6.3",
+    middle_blocks: int | None = None,
+    lite_sca_stages: Sequence[str] | None = None,
+) -> MobileNAFNetW16:
     """按剪枝后四级宽度重建可加载 safetensors 的模型。"""
 
     channels = tuple(int(value) for value in feature_channels)
     if len(channels) != 4:
         raise ValueError("feature_channels 必须恰好包含四级宽度")
-    return MobileNAFNetW16(MobileNAFNetConfig(base_width=channels[0], feature_channels=channels))
+    if architecture_version != "6.3":
+        raise ValueError("main 分支只允许加载 V6.3 冻结拓扑")
+    resolved_middle = 4 if middle_blocks is None else int(middle_blocks)
+    resolved_sca = (
+        ("encoder_stage_3", "middle")
+        if lite_sca_stages is None
+        else tuple(lite_sca_stages)
+    )
+    return MobileNAFNetW16(MobileNAFNetConfig(
+        architecture_version=architecture_version,
+        base_width=channels[0],
+        middle_blocks=resolved_middle,
+        feature_channels=channels,
+        lite_sca_stages=resolved_sca,
+    ))

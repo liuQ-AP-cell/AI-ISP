@@ -1,0 +1,70 @@
+{
+  "stage3": {
+    "max_abs_error": 0.0,
+    "mean_abs_error": 0.0,
+    "integer": {
+      "feature": {
+        "scale": 0.001287587801925838,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "gamma": {
+        "scale": 0.007875142619013786,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "beta": {
+        "scale": 1.1413218317102292e-06,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "output": {
+        "scale": 0.0012868285411968827,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "product_scale": 1.0139937574668448e-05,
+      "int32_abs_max": 16117,
+      "int32_overflow": false
+    },
+    "dynamic_affine_target_pending": true
+  },
+  "middle": {
+    "max_abs_error": 0.0,
+    "mean_abs_error": 0.0,
+    "integer": {
+      "feature": {
+        "scale": 0.0009351777844130993,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "gamma": {
+        "scale": 0.007875134237110615,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "beta": {
+        "scale": 1.1398650485716644e-06,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "output": {
+        "scale": 0.000935669697355479,
+        "zero_point": 0,
+        "qmin": -128,
+        "qmax": 127
+      },
+      "product_scale": 7.364650587816848e-06,
+      "int32_abs_max": 16135,
+      "int32_overflow": false
+    },
+    "dynamic_affine_target_pending": true
+  }
+}

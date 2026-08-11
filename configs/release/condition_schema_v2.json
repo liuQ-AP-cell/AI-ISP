@@ -32,7 +32,7 @@
   ],
   "one_hot_groups": [[10, 14], [14, 18], [18, 22]],
   "invalid_policy": "bypass",
-  "v4_release_constraints": {
+  "v6_3_release_constraints": {
     "allowed_camera_indices": [10, 12],
     "forbidden_camera_indices": [11, 13],
     "main_mapping": {"camera": 10, "sensor": 14, "lens": 18},

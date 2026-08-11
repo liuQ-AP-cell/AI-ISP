@@ -97,6 +97,8 @@ int main() {
   policy.model_hash = "model";
   policy.quant_policy_hash = "quant";
   policy.raw_domain_profile_hash = "raw-domain";
+  policy.main_bpc_profile_hash = "main-bpc";
+  policy.tele_bpc_profile_hash = "tele-bpc";
   policy.main_lsc_profile_hash = "main-lsc";
   policy.tele_lsc_profile_hash = "tele-lsc";
   policy.main_unpack_profile_hash = "main-unpack";
@@ -112,10 +114,12 @@ int main() {
   frame.row_stride_bytes = 4096;
   frame.bit_depth = 12;
   frame.white_level = {4095.0F, 4095.0F, 4095.0F, 4095.0F};
-  frame.raw_domain_state = RawDomainState::kLinearPostBlcLscPreDgain;
+  frame.raw_domain_state = RawDomainState::kLinearPostBlcBpcLscPreDgain;
   frame.blc_applied = true;
+  frame.bpc_applied = true;
   frame.lsc_applied = true;
   frame.raw_domain_profile_hash = "raw-domain";
+  frame.bpc_profile_hash = "main-bpc";
   frame.lsc_profile_hash = "main-lsc";
   frame.unpack_profile_hash = "main-unpack";
   frame.buffer_contract_version = "v1";
@@ -123,6 +127,12 @@ int main() {
   frame.model_hash = "model";
   frame.quant_policy_hash = "quant";
   assert(ValidateAiAdmission(frame, policy) == Status::kOk);
+  frame.bpc_applied = false;
+  assert(ValidateAiAdmission(frame, policy) == Status::kInvalidMetadata);
+  frame.bpc_applied = true;
+  frame.bpc_profile_hash = "wrong-bpc";
+  assert(ValidateAiAdmission(frame, policy) == Status::kHashMismatch);
+  frame.bpc_profile_hash = "main-bpc";
   frame.crop_x = 1;
   assert(ValidateAiAdmission(frame, policy) == Status::kInvalidCfaPhase);
   frame.crop_x = 0;
@@ -130,6 +140,7 @@ int main() {
   frame.sensor_profile = "tele_ryyb_0";
   assert(ValidateAiAdmission(frame, policy) == Status::kInvalidCfaPhase);
   frame.cfa_phase = RyybCfaPhase::kByyr;
+  frame.bpc_profile_hash = "tele-bpc";
   frame.lsc_profile_hash = "tele-lsc";
   frame.unpack_profile_hash = "tele-unpack";
   assert(ValidateAiAdmission(frame, policy) == Status::kOk);

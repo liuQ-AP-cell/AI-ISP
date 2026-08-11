@@ -156,7 +156,7 @@ class StudentLossWeights:
 
 
 class StudentCompositeLoss(nn.Module):
-    """V6.1 冻结的 Student/KD/QAT 完整损失组合。"""
+    """V6.3 冻结的 Student/KD/QAT 完整损失组合。"""
 
     def __init__(self, weights: StudentLossWeights | None = None) -> None:
         super().__init__()

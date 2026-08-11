@@ -1,0 +1,39 @@
+{
+  "stage": "student_fp32",
+  "config": {
+    "stage_name": "student_fp32",
+    "output_dir": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32",
+    "steps": 1,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "accumulation_steps": 1,
+    "warmup_steps": 0,
+    "seed": 20260811,
+    "device": "cpu",
+    "student_amp": true,
+    "checkpoint_interval": 0,
+    "resume_from": null,
+    "memory_soft_limit_gb": 22.0,
+    "student_activation_checkpointing": false
+  },
+  "config_hash": "8cc770e5cb0175831e10f4e84c0dec4dcbbe2d07664b3ef1a5f7d1295a40ee60",
+  "device": "cpu",
+  "elapsed_seconds": 0.1152653000317514,
+  "peak_memory_gb": 0.0,
+  "memory_soft_limit_exceeded": false,
+  "best_step": 1,
+  "best_raw_psnr": 26.55284853944295,
+  "best_model": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32\\best_model.safetensors",
+  "final_model": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32\\final_model.safetensors",
+  "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32\\best_model.safetensors",
+  "history": [
+    {
+      "step": 1,
+      "loss_total": 0.05386596918106079,
+      "raw_psnr": 26.55284853944295,
+      "gradient_norm": 0.14545314013957977,
+      "updated": 1
+    }
+  ]
+}

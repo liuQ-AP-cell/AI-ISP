@@ -13,6 +13,7 @@ artifacts/checkpoints/
 artifacts/onnx/
 artifacts/tensorboard/
 artifacts/cpp_build/
+artifacts/cpp_build_v6_3/
 artifacts/**/*.pth
 artifacts/**/*.pt
 artifacts/**/*.safetensors

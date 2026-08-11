@@ -1,15 +1,18 @@
-# Conditional MobileNAFNet-W16 Dark Preview V4 Dense 冻结拓扑
+# Conditional MobileNAFNet-W16 Dark Preview V6.3 Dense 冻结拓扑
+architecture_version: "6.3"
 camera_scope: [main_ryyb, tele_ryyb]
 fixed_input_shape: [1, 4, 768, 1024]
 channel_semantics: [R, Yr, Yb, B]
 image_channels: 4
 base_width: 16
 encoder_blocks: [2, 2, 4]
-middle_blocks: 2
+middle_blocks: 4
 decoder_blocks: [2, 2, 2]
 feature_channels: [16, 32, 64, 128]
 condition_dim: 24
 film_injection: [encoder_stage_2, encoder_stage_3, middle]
+lite_sca_stages: [encoder_stage_3, middle]
+lite_sca_block_count: 8
 output_semantics: noise_pred
-block: MobileNAFBlock-DW
+block: MobileNAFBlock-DW-LiteSCA
 final_artifact_count: 1

@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as functional
 from torch import nn
 
-from ai_isp.models.mobile_nafnet import FiLMAffine, MobileNAFBlockDW
+from ai_isp.models.mobile_nafnet import FiLMAffine, LiteSCA, MobileNAFBlockDW
 from ai_isp.models.static_simple_gate import StaticSimpleGate
 
 
@@ -321,15 +321,18 @@ class QatLinear(nn.Module):
 @dataclass(frozen=True)
 class QatPolicy:
     activation_offset: bool = True
-    precision_mapping: str = "fixed_v6_mixed"
+    precision_mapping: str = "fixed_v6_3_mixed"
     weight_bits: int = 8
     activation_bits: int = 8
+    residual_add_fp16: bool = True
 
     def __post_init__(self) -> None:
-        if self.precision_mapping != "fixed_v6_mixed":
-            raise ValueError("V6.1 只允许 fixed_v6_mixed 精度映射")
+        if self.precision_mapping != "fixed_v6_3_mixed":
+            raise ValueError("main 分支只允许 fixed_v6_3_mixed 精度映射")
         if self.weight_bits != 8 or self.activation_bits != 8:
-            raise ValueError("V6.1 INT8 区域固定为 W8A8")
+            raise ValueError("INT8 区域固定为 W8A8")
+        if not self.residual_add_fp16:
+            raise ValueError("V6.3 Residual Add 必须保留 FP16")
 
 
 def _replace_layers(parent: nn.Module, policy: QatPolicy, prefix: str = "") -> None:
@@ -359,7 +362,17 @@ def prepare_qat_model(model: nn.Module, policy: QatPolicy) -> nn.Module:
             module.left_quant = shared_input_quant
             module.right_quant = shared_input_quant
             module.output_quant = LearnableFakeQuant(8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
-        elif isinstance(module, MobileNAFBlockDW):
+        elif isinstance(module, LiteSCA):
+            module.feature_quant = LearnableFakeQuant(
+                8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
+            )
+            module.scale_quant = LearnableFakeQuant(
+                8, symmetric=False, learnable_offset=True
+            )
+            module.output_quant = LearnableFakeQuant(
+                8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
+            )
+        elif isinstance(module, MobileNAFBlockDW) and not policy.residual_add_fp16:
             module.spatial_residual_quant = LearnableFakeQuant(8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
             module.channel_residual_quant = LearnableFakeQuant(8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
         elif isinstance(module, FiLMAffine) and module.dynamic_int8:
@@ -422,6 +435,36 @@ def prepare_qdq_export(model: nn.Module) -> dict[str, dict[str, object]]:
 
 def audit_qat_model(model: nn.Module) -> dict[str, dict[str, object]]:
     return {name: quantizer.audit() for name, quantizer in iter_quantizers(model)}
+
+
+def audit_lite_sca_quantization(model: nn.Module) -> dict[str, object]:
+    """确认八个 V6.3 Lite-SCA 均具有显式 W8A8 Scale/Multiply 量化边界。"""
+
+    modules: dict[str, dict[str, object]] = {}
+    for name, module in model.named_modules():
+        if not isinstance(module, LiteSCA):
+            continue
+        modules[name] = {
+            "channels": module.channels,
+            "channel_conv": module.channel_conv.__class__.__name__,
+            "feature_quant": module.feature_quant.__class__.__name__,
+            "scale_quant": module.scale_quant.__class__.__name__,
+            "output_quant": module.output_quant.__class__.__name__,
+            "int32_multiply_reference": True,
+            "target_fusion_pending": True,
+        }
+    return {
+        "lite_sca_count": len(modules),
+        "all_quantized": bool(modules) and all(
+            item["channel_conv"] == "QatConv2d"
+            and item["feature_quant"] == "LearnableFakeQuant"
+            and item["scale_quant"] == "LearnableFakeQuant"
+            and item["output_quant"] == "LearnableFakeQuant"
+            for item in modules.values()
+        ),
+        "target_fusion_pending": True,
+        "modules": modules,
+    }
 
 
 def audit_film_quantization(fp32_model: nn.Module, qat_model: nn.Module) -> dict[str, object]:

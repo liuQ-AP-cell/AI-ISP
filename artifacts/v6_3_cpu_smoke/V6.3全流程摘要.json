@@ -1,0 +1,4288 @@
+{
+  "status": "v6_3_engineering_completed",
+  "v6_3_architecture_frozen": true,
+  "config": {
+    "output_dir": "artifacts/v6_3_cpu_smoke",
+    "dataset_root": "datasets/SIDD_Training_Subset",
+    "ryyb_manifest": null,
+    "patch_size": 32,
+    "max_pairs": 2,
+    "samples_per_epoch": 8,
+    "patch_batch_size": 1,
+    "full_batch_size": 1,
+    "calibration_batch_size": 1,
+    "teacher_steps": 1,
+    "student_steps": 1,
+    "kd_steps": 1,
+    "candidate_recovery_steps": 1,
+    "candidate_recovery_max_steps": null,
+    "phase1_steps": 1,
+    "calibration_frames": 8,
+    "q1_steps": 1,
+    "q2_steps": 1,
+    "q3_steps": 1,
+    "device": "cpu",
+    "seed": 20260811,
+    "export_mode": "smoke",
+    "soc_version": "Kirin9000_TARGET_DDK_REQUIRED",
+    "student_activation_checkpointing": false
+  },
+  "smoke_only": true,
+  "selected_candidate_id": "P36H-16",
+  "development_selected": false,
+  "selection_evidence": "cpu_smoke_only",
+  "lite_sca_target_pending": true,
+  "dynamic_affine_target_pending": true,
+  "target_validated": false,
+  "release_ready": false,
+  "stages": {
+    "teacher": {
+      "stage": "teacher_fp32",
+      "config": {
+        "stage_name": "teacher_fp32",
+        "output_dir": "artifacts\\v6_3_cpu_smoke\\training\\teacher_fp32",
+        "steps": 1,
+        "learning_rate": 0.0002,
+        "weight_decay": 0.0001,
+        "gradient_clip": 1.0,
+        "accumulation_steps": 1,
+        "warmup_steps": 0,
+        "seed": 20260811,
+        "device": "cpu",
+        "student_amp": true,
+        "checkpoint_interval": 0,
+        "resume_from": null,
+        "memory_soft_limit_gb": 22.0,
+        "student_activation_checkpointing": false
+      },
+      "config_hash": "bb8193fb2bdfac448e6b70dd57b33d7eecdfc36633ead7188596e4328f874b5f",
+      "device": "cpu",
+      "elapsed_seconds": 0.4430913000833243,
+      "peak_memory_gb": 0.0,
+      "memory_soft_limit_exceeded": false,
+      "best_step": 1,
+      "best_raw_psnr": 26.55284853944295,
+      "best_model": "artifacts\\v6_3_cpu_smoke\\training\\teacher_fp32\\best_model.safetensors",
+      "final_model": "artifacts\\v6_3_cpu_smoke\\training\\teacher_fp32\\final_model.safetensors",
+      "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\training\\teacher_fp32\\best_model.safetensors",
+      "history": [
+        {
+          "step": 1,
+          "loss_total": 0.05386596918106079,
+          "raw_psnr": 26.55284853944295,
+          "gradient_norm": 0.20349359512329102,
+          "updated": 1
+        }
+      ]
+    },
+    "student": {
+      "stage": "student_fp32",
+      "config": {
+        "stage_name": "student_fp32",
+        "output_dir": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32",
+        "steps": 1,
+        "learning_rate": 0.0002,
+        "weight_decay": 0.0001,
+        "gradient_clip": 1.0,
+        "accumulation_steps": 1,
+        "warmup_steps": 0,
+        "seed": 20260811,
+        "device": "cpu",
+        "student_amp": true,
+        "checkpoint_interval": 0,
+        "resume_from": null,
+        "memory_soft_limit_gb": 22.0,
+        "student_activation_checkpointing": false
+      },
+      "config_hash": "8cc770e5cb0175831e10f4e84c0dec4dcbbe2d07664b3ef1a5f7d1295a40ee60",
+      "device": "cpu",
+      "elapsed_seconds": 0.1152653000317514,
+      "peak_memory_gb": 0.0,
+      "memory_soft_limit_exceeded": false,
+      "best_step": 1,
+      "best_raw_psnr": 26.55284853944295,
+      "best_model": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32\\best_model.safetensors",
+      "final_model": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32\\final_model.safetensors",
+      "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\training\\student_fp32\\best_model.safetensors",
+      "history": [
+        {
+          "step": 1,
+          "loss_total": 0.05386596918106079,
+          "raw_psnr": 26.55284853944295,
+          "gradient_norm": 0.14545314013957977,
+          "updated": 1
+        }
+      ]
+    },
+    "kd_temporal_attention": {
+      "stage": "student_kd_temporal",
+      "teacher_mode": "eval_fp32_no_grad",
+      "student_amp": false,
+      "config": {
+        "stage_name": "student_kd_temporal",
+        "output_dir": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal",
+        "steps": 1,
+        "learning_rate": 0.0001,
+        "weight_decay": 0.0001,
+        "gradient_clip": 1.0,
+        "accumulation_steps": 1,
+        "warmup_steps": 0,
+        "seed": 20260811,
+        "device": "cpu",
+        "student_amp": true,
+        "checkpoint_interval": 0,
+        "resume_from": null,
+        "memory_soft_limit_gb": 22.0,
+        "student_activation_checkpointing": false
+      },
+      "config_hash": "7febb2870a04b09250afe744346d817b5326f0da8b1800a78502bdd643aabc25",
+      "device": "cpu",
+      "elapsed_seconds": 0.19713010010309517,
+      "peak_memory_gb": 0.0,
+      "memory_soft_limit_exceeded": false,
+      "best_step": 1,
+      "best_raw_psnr": 26.573965434654436,
+      "best_model": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal\\best_model.safetensors",
+      "final_model": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal\\final_model.safetensors",
+      "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal\\best_model.safetensors",
+      "history": [
+        {
+          "step": 1,
+          "loss_total": 0.1982947289943695,
+          "loss_feature_kd": 1.1106114387512207,
+          "loss_attention_kd": 0.010355126112699509,
+          "loss_temporal": 0.041824422776699066,
+          "raw_psnr": 26.573965434654436,
+          "gradient_norm": 0.37129664421081543,
+          "updated": 1
+        }
+      ]
+    },
+    "candidates": {
+      "M112-16": {
+        "pruning": {
+          "target_ratio": 0.13929272669692816,
+          "parameter_count_before": 947300,
+          "parameter_count_after": 815348,
+          "parameter_reduction": 0.13929272669692816,
+          "macs_before": 49694208,
+          "macs_after": 47444480,
+          "mac_reduction": 0.04527143283981905,
+          "feature_channels": [
+            16,
+            32,
+            64,
+            112
+          ],
+          "rounds": [
+            {
+              "round": 1,
+              "stage": 3,
+              "removed_indices": [
+                4,
+                7,
+                29,
+                30,
+                59,
+                62,
+                66,
+                80,
+                91,
+                94,
+                97,
+                100,
+                112,
+                115,
+                118,
+                120
+              ],
+              "width_before": 128,
+              "width_after": 112,
+              "parameter_reduction": 0.13929272669692816
+            }
+          ]
+        },
+        "frozen": {
+          "weights": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\fp16_topology\\model_fp32.safetensors",
+          "topology": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\fp16_topology\\topology.json",
+          "model": "Conditional MobileNAFNet Dark Preview V6.3",
+          "architecture_version": "6.3",
+          "image_channels": 4,
+          "base_width": 16,
+          "encoder_blocks": [
+            2,
+            2,
+            4
+          ],
+          "middle_blocks": 4,
+          "decoder_blocks": [
+            2,
+            2,
+            2
+          ],
+          "feature_channels": [
+            16,
+            32,
+            64,
+            112
+          ],
+          "condition_dim": 24,
+          "film_injection": [
+            "encoder_stage_2",
+            "encoder_stage_3",
+            "middle"
+          ],
+          "lite_sca_stages": [
+            "encoder_stage_3",
+            "middle"
+          ],
+          "lite_sca_block_count": 8,
+          "layer_norm": false,
+          "upsample": "nearest_resize_plus_conv",
+          "film_precision": {
+            "encoder_stage_2": "fp16",
+            "encoder_stage_3": "int8_dynamic_affine",
+            "middle": "int8_dynamic_affine"
+          },
+          "condition_cast": "single_fp32_to_model_dtype",
+          "output_semantics": "noise_pred",
+          "strength_policy": "inside_graph_output_scale",
+          "weights_file": "model_fp32.safetensors",
+          "weights_sha256": "25acc3b2a3eafc43d8e50e9b7e70a8b4f7ef5bd136626ba3ce04d5827039dc5d"
+        },
+        "recovery": {
+          "default_steps": 1,
+          "maximum_steps": 1,
+          "quality_after_default": {
+            "raw_psnr_drop_db": 0.0005681359013998133,
+            "ssim_drop": 0.00032453085957373506
+          },
+          "extended_to_maximum": false,
+          "initial": {
+            "stage": "M112-16_recovery",
+            "teacher_mode": "eval_fp32_no_grad",
+            "student_amp": false,
+            "config": {
+              "stage_name": "M112-16_recovery",
+              "output_dir": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_recovery",
+              "steps": 1,
+              "learning_rate": 5e-05,
+              "weight_decay": 0.0001,
+              "gradient_clip": 1.0,
+              "accumulation_steps": 1,
+              "warmup_steps": 0,
+              "seed": 20260811,
+              "device": "cpu",
+              "student_amp": true,
+              "checkpoint_interval": 0,
+              "resume_from": null,
+              "memory_soft_limit_gb": 22.0,
+              "student_activation_checkpointing": false
+            },
+            "config_hash": "e532c4e2c895abd6d5a3bbf005583735ffe64446d8755300add5ea250a9e1823",
+            "device": "cpu",
+            "elapsed_seconds": 0.19582700007595122,
+            "peak_memory_gb": 0.0,
+            "memory_soft_limit_exceeded": false,
+            "best_step": 1,
+            "best_raw_psnr": 26.57701897234689,
+            "best_model": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_recovery\\best_model.safetensors",
+            "final_model": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_recovery\\final_model.safetensors",
+            "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_recovery\\best_model.safetensors",
+            "history": [
+              {
+                "step": 1,
+                "loss_total": 0.2008579820394516,
+                "loss_feature_kd": 1.1426360607147217,
+                "loss_attention_kd": 0.009364815428853035,
+                "loss_temporal": 0.04213102534413338,
+                "raw_psnr": 26.57701897234689,
+                "gradient_norm": 0.372717946767807,
+                "updated": 1
+              }
+            ]
+          },
+          "extension": null
+        },
+        "phase1": {
+          "stage": "M112-16_phase1_fullsize",
+          "config": {
+            "stage_name": "M112-16_phase1_fullsize",
+            "output_dir": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_phase1_fullsize",
+            "steps": 1,
+            "learning_rate": 1e-05,
+            "weight_decay": 0.0001,
+            "gradient_clip": 1.0,
+            "accumulation_steps": 1,
+            "warmup_steps": 0,
+            "seed": 20260811,
+            "device": "cpu",
+            "student_amp": true,
+            "checkpoint_interval": 0,
+            "resume_from": null,
+            "memory_soft_limit_gb": 22.0,
+            "student_activation_checkpointing": false
+          },
+          "config_hash": "7a6b17219d674850b8bd3d79c9741a49c2d4d2c4533e66dbdb6a6aa71c6c88f7",
+          "device": "cpu",
+          "elapsed_seconds": 0.11137140006758273,
+          "peak_memory_gb": 0.0,
+          "memory_soft_limit_exceeded": false,
+          "best_step": 1,
+          "best_raw_psnr": 26.575809066054138,
+          "best_model": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_phase1_fullsize\\best_model.safetensors",
+          "final_model": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_phase1_fullsize\\final_model.safetensors",
+          "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\training\\M112-16_phase1_fullsize\\best_model.safetensors",
+          "history": [
+            {
+              "step": 1,
+              "loss_total": 0.05256997421383858,
+              "raw_psnr": 26.575809066054138,
+              "gradient_norm": 0.20091508328914642,
+              "updated": 1
+            }
+          ]
+        },
+        "q1": {
+          "policy": {
+            "activation_offset": true,
+            "precision_mapping": "fixed_v6_3_mixed",
+            "weight_bits": 8,
+            "activation_bits": 8,
+            "residual_add_fp16": true
+          },
+          "config_hash": "187e40248a5b219dde82ce9a08018f07b39467ee235b38201f72755943d8ec61",
+          "run_through_phase": "q1",
+          "q0_quantizer_count": 312,
+          "history": [
+            {
+              "phase": "q1",
+              "step": 1,
+              "loss_total": 0.20159870386123657,
+              "loss_feature_kd": 1.154075264930725,
+              "loss_attention_kd": 0.01011582650244236,
+              "loss_temporal": 0.040912628173828125,
+              "loss_gate": 0.0,
+              "raw_psnr": 26.575237327933458,
+              "gradient_norm": 5.479017772813677e-08
+            }
+          ],
+          "film_audit": {
+            "per_camera": {
+              "main": {
+                "gamma_mean_abs_error": 0.0,
+                "gamma_max_abs_error": 0.0,
+                "beta_mean_abs_error": 0.0,
+                "beta_max_abs_error": 0.0
+              },
+              "tele": {
+                "gamma_mean_abs_error": 0.0,
+                "gamma_max_abs_error": 0.0,
+                "beta_mean_abs_error": 0.0,
+                "beta_max_abs_error": 0.0
+              }
+            },
+            "condition_encoder_quantizers": {}
+          }
+        },
+        "q1_activation_saturation_probe": {
+          "definition": "quantization_pre_range_overflow / activation_elements",
+          "frames": 8,
+          "camera_balanced": true,
+          "excludes_per_channel_weights": true,
+          "layers": {
+            "encoders.0.0.spatial_expand.input_quant": 6.103515625e-05,
+            "encoders.0.0.spatial_expand.output_quant": 0.0,
+            "encoders.0.0.spatial_dw.input_quant": 3.0517578125e-05,
+            "encoders.0.0.spatial_dw.output_quant": 0.0,
+            "encoders.0.0.spatial_gate.left_quant": 0.0,
+            "encoders.0.0.spatial_gate.output_quant": 0.0,
+            "encoders.0.0.spatial_project.input_quant": 0.0,
+            "encoders.0.0.spatial_project.output_quant": 0.0,
+            "encoders.0.0.channel_expand.input_quant": 6.103515625e-05,
+            "encoders.0.0.channel_expand.output_quant": 0.0,
+            "encoders.0.0.channel_gate.left_quant": 0.0,
+            "encoders.0.0.channel_gate.output_quant": 0.00054931640625,
+            "encoders.0.0.channel_project.input_quant": 0.0,
+            "encoders.0.0.channel_project.output_quant": 0.0,
+            "encoders.0.1.spatial_expand.input_quant": 6.103515625e-05,
+            "encoders.0.1.spatial_expand.output_quant": 6.103515625e-05,
+            "encoders.0.1.spatial_dw.input_quant": 0.0,
+            "encoders.0.1.spatial_dw.output_quant": 9.1552734375e-05,
+            "encoders.0.1.spatial_gate.left_quant": 0.0,
+            "encoders.0.1.spatial_gate.output_quant": 0.0,
+            "encoders.0.1.spatial_project.input_quant": 0.0,
+            "encoders.0.1.spatial_project.output_quant": 0.0,
+            "encoders.0.1.channel_expand.input_quant": 6.103515625e-05,
+            "encoders.0.1.channel_expand.output_quant": 0.0,
+            "encoders.0.1.channel_gate.left_quant": 0.0,
+            "encoders.0.1.channel_gate.output_quant": 0.0,
+            "encoders.0.1.channel_project.input_quant": 0.0,
+            "encoders.0.1.channel_project.output_quant": 0.0,
+            "encoders.1.0.spatial_expand.input_quant": 0.0,
+            "encoders.1.0.spatial_expand.output_quant": 0.0,
+            "encoders.1.0.spatial_dw.input_quant": 0.0,
+            "encoders.1.0.spatial_dw.output_quant": 0.0,
+            "encoders.1.0.spatial_gate.left_quant": 0.0,
+            "encoders.1.0.spatial_gate.output_quant": 0.0,
+            "encoders.1.0.spatial_project.input_quant": 0.0,
+            "encoders.1.0.spatial_project.output_quant": 0.0,
+            "encoders.1.0.channel_expand.input_quant": 0.0,
+            "encoders.1.0.channel_expand.output_quant": 0.0,
+            "encoders.1.0.channel_gate.left_quant": 0.0,
+            "encoders.1.0.channel_gate.output_quant": 0.0001220703125,
+            "encoders.1.0.channel_project.input_quant": 0.0,
+            "encoders.1.0.channel_project.output_quant": 0.0,
+            "encoders.1.1.spatial_expand.input_quant": 0.0,
+            "encoders.1.1.spatial_expand.output_quant": 0.0,
+            "encoders.1.1.spatial_dw.input_quant": 0.0,
+            "encoders.1.1.spatial_dw.output_quant": 0.0,
+            "encoders.1.1.spatial_gate.left_quant": 0.0,
+            "encoders.1.1.spatial_gate.output_quant": 0.0,
+            "encoders.1.1.spatial_project.input_quant": 0.0,
+            "encoders.1.1.spatial_project.output_quant": 0.0,
+            "encoders.1.1.channel_expand.input_quant": 0.0,
+            "encoders.1.1.channel_expand.output_quant": 0.0,
+            "encoders.1.1.channel_gate.left_quant": 0.0,
+            "encoders.1.1.channel_gate.output_quant": 0.0,
+            "encoders.1.1.channel_project.input_quant": 0.0,
+            "encoders.1.1.channel_project.output_quant": 0.0,
+            "encoders.2.0.spatial_expand.input_quant": 0.0,
+            "encoders.2.0.spatial_expand.output_quant": 0.0,
+            "encoders.2.0.spatial_dw.input_quant": 0.0,
+            "encoders.2.0.spatial_dw.output_quant": 0.000732421875,
+            "encoders.2.0.spatial_gate.left_quant": 0.0,
+            "encoders.2.0.spatial_gate.output_quant": 0.0,
+            "encoders.2.0.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.0.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.0.lite_sca.feature_quant": 0.0,
+            "encoders.2.0.lite_sca.scale_quant": 0.0,
+            "encoders.2.0.lite_sca.output_quant": 0.0,
+            "encoders.2.0.spatial_project.input_quant": 0.0,
+            "encoders.2.0.spatial_project.output_quant": 0.0,
+            "encoders.2.0.channel_expand.input_quant": 0.0,
+            "encoders.2.0.channel_expand.output_quant": 0.0,
+            "encoders.2.0.channel_gate.left_quant": 0.0,
+            "encoders.2.0.channel_gate.output_quant": 0.0,
+            "encoders.2.0.channel_project.input_quant": 0.0,
+            "encoders.2.0.channel_project.output_quant": 0.0,
+            "encoders.2.1.spatial_expand.input_quant": 0.0,
+            "encoders.2.1.spatial_expand.output_quant": 0.0,
+            "encoders.2.1.spatial_dw.input_quant": 0.0,
+            "encoders.2.1.spatial_dw.output_quant": 0.0008544921875,
+            "encoders.2.1.spatial_gate.left_quant": 0.0,
+            "encoders.2.1.spatial_gate.output_quant": 0.00048828125,
+            "encoders.2.1.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.1.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.1.lite_sca.feature_quant": 0.0,
+            "encoders.2.1.lite_sca.scale_quant": 0.0,
+            "encoders.2.1.lite_sca.output_quant": 0.00048828125,
+            "encoders.2.1.spatial_project.input_quant": 0.0,
+            "encoders.2.1.spatial_project.output_quant": 0.0,
+            "encoders.2.1.channel_expand.input_quant": 0.0,
+            "encoders.2.1.channel_expand.output_quant": 0.0,
+            "encoders.2.1.channel_gate.left_quant": 0.0,
+            "encoders.2.1.channel_gate.output_quant": 0.0,
+            "encoders.2.1.channel_project.input_quant": 0.0,
+            "encoders.2.1.channel_project.output_quant": 0.0,
+            "encoders.2.2.spatial_expand.input_quant": 0.0,
+            "encoders.2.2.spatial_expand.output_quant": 0.000244140625,
+            "encoders.2.2.spatial_dw.input_quant": 0.0,
+            "encoders.2.2.spatial_dw.output_quant": 0.0,
+            "encoders.2.2.spatial_gate.left_quant": 0.0,
+            "encoders.2.2.spatial_gate.output_quant": 0.0,
+            "encoders.2.2.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.2.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.2.lite_sca.feature_quant": 0.0,
+            "encoders.2.2.lite_sca.scale_quant": 0.0,
+            "encoders.2.2.lite_sca.output_quant": 0.0,
+            "encoders.2.2.spatial_project.input_quant": 0.0,
+            "encoders.2.2.spatial_project.output_quant": 0.0,
+            "encoders.2.2.channel_expand.input_quant": 0.0,
+            "encoders.2.2.channel_expand.output_quant": 0.0,
+            "encoders.2.2.channel_gate.left_quant": 0.0,
+            "encoders.2.2.channel_gate.output_quant": 0.0,
+            "encoders.2.2.channel_project.input_quant": 0.0,
+            "encoders.2.2.channel_project.output_quant": 0.0,
+            "encoders.2.3.spatial_expand.input_quant": 0.0,
+            "encoders.2.3.spatial_expand.output_quant": 0.0,
+            "encoders.2.3.spatial_dw.input_quant": 0.0,
+            "encoders.2.3.spatial_dw.output_quant": 0.0,
+            "encoders.2.3.spatial_gate.left_quant": 0.0,
+            "encoders.2.3.spatial_gate.output_quant": 0.0,
+            "encoders.2.3.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.3.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.3.lite_sca.feature_quant": 0.0,
+            "encoders.2.3.lite_sca.scale_quant": 0.0,
+            "encoders.2.3.lite_sca.output_quant": 0.0,
+            "encoders.2.3.spatial_project.input_quant": 0.0,
+            "encoders.2.3.spatial_project.output_quant": 0.0,
+            "encoders.2.3.channel_expand.input_quant": 0.0,
+            "encoders.2.3.channel_expand.output_quant": 0.0001220703125,
+            "encoders.2.3.channel_gate.left_quant": 0.0,
+            "encoders.2.3.channel_gate.output_quant": 0.0,
+            "encoders.2.3.channel_project.input_quant": 0.0,
+            "encoders.2.3.channel_project.output_quant": 0.0,
+            "downs.0.input_quant": 6.103515625e-05,
+            "downs.0.output_quant": 0.0,
+            "downs.1.input_quant": 0.0,
+            "downs.1.output_quant": 0.000244140625,
+            "downs.2.input_quant": 0.0,
+            "downs.2.output_quant": 0.0,
+            "middle.0.spatial_expand.input_quant": 0.0,
+            "middle.0.spatial_expand.output_quant": 0.0,
+            "middle.0.spatial_dw.input_quant": 0.0,
+            "middle.0.spatial_dw.output_quant": 0.0,
+            "middle.0.spatial_gate.left_quant": 0.0,
+            "middle.0.spatial_gate.output_quant": 0.0,
+            "middle.0.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.0.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.0.lite_sca.feature_quant": 0.0,
+            "middle.0.lite_sca.scale_quant": 0.0,
+            "middle.0.lite_sca.output_quant": 0.0,
+            "middle.0.spatial_project.input_quant": 0.0,
+            "middle.0.spatial_project.output_quant": 0.0,
+            "middle.0.channel_expand.input_quant": 0.0,
+            "middle.0.channel_expand.output_quant": 0.0,
+            "middle.0.channel_gate.left_quant": 0.0,
+            "middle.0.channel_gate.output_quant": 0.0,
+            "middle.0.channel_project.input_quant": 0.0,
+            "middle.0.channel_project.output_quant": 0.0,
+            "middle.1.spatial_expand.input_quant": 0.0,
+            "middle.1.spatial_expand.output_quant": 0.0,
+            "middle.1.spatial_dw.input_quant": 0.0,
+            "middle.1.spatial_dw.output_quant": 0.0,
+            "middle.1.spatial_gate.left_quant": 0.0,
+            "middle.1.spatial_gate.output_quant": 0.0,
+            "middle.1.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.1.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.1.lite_sca.feature_quant": 0.0,
+            "middle.1.lite_sca.scale_quant": 0.0,
+            "middle.1.lite_sca.output_quant": 0.0,
+            "middle.1.spatial_project.input_quant": 0.0,
+            "middle.1.spatial_project.output_quant": 0.0,
+            "middle.1.channel_expand.input_quant": 0.0,
+            "middle.1.channel_expand.output_quant": 0.0,
+            "middle.1.channel_gate.left_quant": 0.0,
+            "middle.1.channel_gate.output_quant": 0.0,
+            "middle.1.channel_project.input_quant": 0.0,
+            "middle.1.channel_project.output_quant": 0.0,
+            "middle.2.spatial_expand.input_quant": 0.0,
+            "middle.2.spatial_expand.output_quant": 0.0,
+            "middle.2.spatial_dw.input_quant": 0.0,
+            "middle.2.spatial_dw.output_quant": 0.0,
+            "middle.2.spatial_gate.left_quant": 0.0,
+            "middle.2.spatial_gate.output_quant": 0.0,
+            "middle.2.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.2.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.2.lite_sca.feature_quant": 0.0,
+            "middle.2.lite_sca.scale_quant": 0.0,
+            "middle.2.lite_sca.output_quant": 0.0,
+            "middle.2.spatial_project.input_quant": 0.0,
+            "middle.2.spatial_project.output_quant": 0.0,
+            "middle.2.channel_expand.input_quant": 0.0,
+            "middle.2.channel_expand.output_quant": 0.00027901786961592734,
+            "middle.2.channel_gate.left_quant": 0.0,
+            "middle.2.channel_gate.output_quant": 0.0,
+            "middle.2.channel_project.input_quant": 0.0,
+            "middle.2.channel_project.output_quant": 0.0,
+            "middle.3.spatial_expand.input_quant": 0.0,
+            "middle.3.spatial_expand.output_quant": 0.0,
+            "middle.3.spatial_dw.input_quant": 0.0,
+            "middle.3.spatial_dw.output_quant": 0.0,
+            "middle.3.spatial_gate.left_quant": 0.0,
+            "middle.3.spatial_gate.output_quant": 0.0,
+            "middle.3.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.3.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.3.lite_sca.feature_quant": 0.0,
+            "middle.3.lite_sca.scale_quant": 0.0,
+            "middle.3.lite_sca.output_quant": 0.0,
+            "middle.3.spatial_project.input_quant": 0.0,
+            "middle.3.spatial_project.output_quant": 0.0,
+            "middle.3.channel_expand.input_quant": 0.0,
+            "middle.3.channel_expand.output_quant": 0.0,
+            "middle.3.channel_gate.left_quant": 0.0,
+            "middle.3.channel_gate.output_quant": 0.0,
+            "middle.3.channel_project.input_quant": 0.0,
+            "middle.3.channel_project.output_quant": 0.0,
+            "ups.0.conv.input_quant": 0.0,
+            "ups.0.conv.output_quant": 0.0,
+            "ups.1.conv.input_quant": 0.0,
+            "ups.1.conv.output_quant": 0.0001220703125,
+            "ups.2.conv.input_quant": 0.0008544921875,
+            "ups.2.conv.output_quant": 6.103515625e-05,
+            "decoders.0.0.spatial_expand.input_quant": 0.0,
+            "decoders.0.0.spatial_expand.output_quant": 0.0,
+            "decoders.0.0.spatial_dw.input_quant": 0.0,
+            "decoders.0.0.spatial_dw.output_quant": 0.0,
+            "decoders.0.0.spatial_gate.left_quant": 0.0,
+            "decoders.0.0.spatial_gate.output_quant": 0.0,
+            "decoders.0.0.spatial_project.input_quant": 0.0,
+            "decoders.0.0.spatial_project.output_quant": 0.0,
+            "decoders.0.0.channel_expand.input_quant": 0.0,
+            "decoders.0.0.channel_expand.output_quant": 0.0008544921875,
+            "decoders.0.0.channel_gate.left_quant": 0.0,
+            "decoders.0.0.channel_gate.output_quant": 0.0,
+            "decoders.0.0.channel_project.input_quant": 0.0,
+            "decoders.0.0.channel_project.output_quant": 0.0,
+            "decoders.0.1.spatial_expand.input_quant": 0.0,
+            "decoders.0.1.spatial_expand.output_quant": 0.0,
+            "decoders.0.1.spatial_dw.input_quant": 0.0,
+            "decoders.0.1.spatial_dw.output_quant": 0.0,
+            "decoders.0.1.spatial_gate.left_quant": 0.0,
+            "decoders.0.1.spatial_gate.output_quant": 0.0,
+            "decoders.0.1.spatial_project.input_quant": 0.0,
+            "decoders.0.1.spatial_project.output_quant": 0.0,
+            "decoders.0.1.channel_expand.input_quant": 0.0,
+            "decoders.0.1.channel_expand.output_quant": 0.0,
+            "decoders.0.1.channel_gate.left_quant": 0.0,
+            "decoders.0.1.channel_gate.output_quant": 0.0,
+            "decoders.0.1.channel_project.input_quant": 0.0,
+            "decoders.0.1.channel_project.output_quant": 0.0,
+            "decoders.1.0.spatial_expand.input_quant": 0.0003662109375,
+            "decoders.1.0.spatial_expand.output_quant": 0.0,
+            "decoders.1.0.spatial_dw.input_quant": 0.0,
+            "decoders.1.0.spatial_dw.output_quant": 0.0008544921875,
+            "decoders.1.0.spatial_gate.left_quant": 0.0,
+            "decoders.1.0.spatial_gate.output_quant": 0.0,
+            "decoders.1.0.spatial_project.input_quant": 0.0,
+            "decoders.1.0.spatial_project.output_quant": 0.0,
+            "decoders.1.0.channel_expand.input_quant": 0.0003662109375,
+            "decoders.1.0.channel_expand.output_quant": 0.00018310546875,
+            "decoders.1.0.channel_gate.left_quant": 0.0,
+            "decoders.1.0.channel_gate.output_quant": 0.0001220703125,
+            "decoders.1.0.channel_project.input_quant": 0.0,
+            "decoders.1.0.channel_project.output_quant": 0.0,
+            "decoders.1.1.spatial_expand.input_quant": 0.0003662109375,
+            "decoders.1.1.spatial_expand.output_quant": 0.00018310546875,
+            "decoders.1.1.spatial_dw.input_quant": 0.0,
+            "decoders.1.1.spatial_dw.output_quant": 0.000732421875,
+            "decoders.1.1.spatial_gate.left_quant": 0.0,
+            "decoders.1.1.spatial_gate.output_quant": 0.0,
+            "decoders.1.1.spatial_project.input_quant": 0.0,
+            "decoders.1.1.spatial_project.output_quant": 0.0,
+            "decoders.1.1.channel_expand.input_quant": 0.0003662109375,
+            "decoders.1.1.channel_expand.output_quant": 0.0,
+            "decoders.1.1.channel_gate.left_quant": 0.0,
+            "decoders.1.1.channel_gate.output_quant": 0.0001220703125,
+            "decoders.1.1.channel_project.input_quant": 0.0,
+            "decoders.1.1.channel_project.output_quant": 0.0,
+            "decoders.2.0.spatial_expand.input_quant": 0.0,
+            "decoders.2.0.spatial_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.0.spatial_dw.input_quant": 0.0,
+            "decoders.2.0.spatial_dw.output_quant": 0.0,
+            "decoders.2.0.spatial_gate.left_quant": 0.0,
+            "decoders.2.0.spatial_gate.output_quant": 0.00018310546875,
+            "decoders.2.0.spatial_project.input_quant": 0.0,
+            "decoders.2.0.spatial_project.output_quant": 0.0,
+            "decoders.2.0.channel_expand.input_quant": 0.0,
+            "decoders.2.0.channel_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.0.channel_gate.left_quant": 0.0,
+            "decoders.2.0.channel_gate.output_quant": 0.000244140625,
+            "decoders.2.0.channel_project.input_quant": 0.0,
+            "decoders.2.0.channel_project.output_quant": 0.0,
+            "decoders.2.1.spatial_expand.input_quant": 0.0,
+            "decoders.2.1.spatial_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.1.spatial_dw.input_quant": 0.0,
+            "decoders.2.1.spatial_dw.output_quant": 0.0,
+            "decoders.2.1.spatial_gate.left_quant": 0.0,
+            "decoders.2.1.spatial_gate.output_quant": 0.000732421875,
+            "decoders.2.1.spatial_project.input_quant": 0.0,
+            "decoders.2.1.spatial_project.output_quant": 0.0,
+            "decoders.2.1.channel_expand.input_quant": 0.0,
+            "decoders.2.1.channel_expand.output_quant": 0.0,
+            "decoders.2.1.channel_gate.left_quant": 0.0,
+            "decoders.2.1.channel_gate.output_quant": 0.00018310546875,
+            "decoders.2.1.channel_project.input_quant": 0.0,
+            "decoders.2.1.channel_project.output_quant": 0.0,
+            "film_stage3.feature_quant": 0.0,
+            "film_stage3.gamma_quant": 0.0,
+            "film_stage3.beta_quant": 0.0,
+            "film_stage3.output_quant": 0.000244140625,
+            "film_middle.feature_quant": 0.0,
+            "film_middle.gamma_quant": 0.0,
+            "film_middle.beta_quant": 0.0,
+            "film_middle.output_quant": 0.0
+          },
+          "maximum": 0.0008544921875,
+          "range_tuning_history": [
+            {
+              "iteration": 0,
+              "maximum": 0.0032958984375
+            },
+            {
+              "iteration": 1,
+              "maximum": 0.0008544921875
+            }
+          ],
+          "passed": true
+        },
+        "reference_onnx": {
+          "profile_mode": "smoke",
+          "compile_height": 32,
+          "compile_width": 48,
+          "release_compile_height": 768,
+          "release_compile_width": 1024,
+          "raw_height": 1536,
+          "raw_width": 2048,
+          "path": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\onnx_reference\\candidate_reference_qdq.onnx",
+          "sha256": "d33263e53eac9b19c212fc2fb0e381297a8a9f446989c4d02047573501b2b663",
+          "operators": [
+            "Add",
+            "Cast",
+            "Clip",
+            "Constant",
+            "Conv",
+            "DequantizeLinear",
+            "Gemm",
+            "GlobalAveragePool",
+            "HardSigmoid",
+            "Identity",
+            "Mul",
+            "QuantizeLinear",
+            "Relu",
+            "Resize",
+            "Slice",
+            "Unsqueeze"
+          ],
+          "operator_counts": {
+            "Add": 45,
+            "Cast": 1,
+            "Clip": 6,
+            "Constant": 282,
+            "Conv": 106,
+            "DequantizeLinear": 452,
+            "Gemm": 5,
+            "GlobalAveragePool": 8,
+            "HardSigmoid": 8,
+            "Identity": 412,
+            "Mul": 90,
+            "QuantizeLinear": 452,
+            "Relu": 2,
+            "Resize": 3,
+            "Slice": 79,
+            "Unsqueeze": 14
+          },
+          "unsupported_operators": [],
+          "forbidden_gate_operators": [],
+          "dynamic_slice_inputs": [],
+          "input_shapes": {
+            "packed_raw": [
+              1,
+              4,
+              32,
+              48
+            ],
+            "condition": [
+              1,
+              24
+            ]
+          },
+          "input_element_types": {
+            "packed_raw": 1,
+            "condition": 1
+          },
+          "output_element_types": {
+            "noise_pred": 1
+          },
+          "condition_cast_count": 1,
+          "alignment": {
+            "available": true,
+            "max_abs_error": 3.861729055643082e-06,
+            "mean_abs_error": 4.510671303137315e-08,
+            "reason": ""
+          },
+          "gate_export": {
+            "global_monkey_patch": false,
+            "static_gates": [
+              {
+                "name": "encoders.0.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.2.0.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.0.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.1.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.1.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.2.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.2.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.3.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.3.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "middle.0.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.0.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.1.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.1.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.2.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.2.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.3.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.3.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "decoders.0.0.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.0.0.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.0.1.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.0.1.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.2.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.channel_gate",
+                "channels": 16
+              }
+            ],
+            "lite_sca": [
+              {
+                "name": "encoders.2.0.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.1.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.2.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.3.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "middle.0.lite_sca",
+                "channels": 112
+              },
+              {
+                "name": "middle.1.lite_sca",
+                "channels": 112
+              },
+              {
+                "name": "middle.2.lite_sca",
+                "channels": 112
+              },
+              {
+                "name": "middle.3.lite_sca",
+                "channels": 112
+              }
+            ],
+            "legacy_replacements": []
+          },
+          "mixed_precision_boundary": false
+        },
+        "mixed_onnx": {
+          "profile_mode": "smoke",
+          "compile_height": 32,
+          "compile_width": 48,
+          "release_compile_height": 768,
+          "release_compile_width": 1024,
+          "raw_height": 1536,
+          "raw_width": 2048,
+          "path": "artifacts\\v6_3_cpu_smoke\\candidates\\M112-16\\onnx_mixed\\dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+          "sha256": "493e55ccb77c8ed2857128c813a703527cb7abc93aaa044f4e18540ea20d115d",
+          "operators": [
+            "Add",
+            "Cast",
+            "Clip",
+            "Constant",
+            "Conv",
+            "DequantizeLinear",
+            "Gemm",
+            "GlobalAveragePool",
+            "HardSigmoid",
+            "Identity",
+            "Mul",
+            "QuantizeLinear",
+            "Relu",
+            "Resize",
+            "Slice",
+            "Unsqueeze"
+          ],
+          "operator_counts": {
+            "Add": 45,
+            "Cast": 3,
+            "Clip": 6,
+            "Constant": 282,
+            "Conv": 106,
+            "DequantizeLinear": 452,
+            "Gemm": 5,
+            "GlobalAveragePool": 8,
+            "HardSigmoid": 8,
+            "Identity": 457,
+            "Mul": 90,
+            "QuantizeLinear": 452,
+            "Relu": 2,
+            "Resize": 3,
+            "Slice": 79,
+            "Unsqueeze": 14
+          },
+          "unsupported_operators": [],
+          "forbidden_gate_operators": [],
+          "dynamic_slice_inputs": [],
+          "input_shapes": {
+            "packed_raw": [
+              1,
+              4,
+              32,
+              48
+            ],
+            "condition": [
+              1,
+              24
+            ]
+          },
+          "input_element_types": {
+            "packed_raw": 10,
+            "condition": 1
+          },
+          "output_element_types": {
+            "noise_pred": 10
+          },
+          "condition_cast_count": 1,
+          "alignment": {
+            "available": false,
+            "max_abs_error": null,
+            "mean_abs_error": null,
+            "reason": "CPU ONNX Runtime 不作为 FP16 Q/DQ 部署图数值证据；使用独立 FP32 Q/DQ Reference 并等待目标端"
+          },
+          "gate_export": {
+            "global_monkey_patch": false,
+            "static_gates": [
+              {
+                "name": "encoders.0.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.2.0.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.0.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.1.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.1.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.2.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.2.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.3.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.3.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "middle.0.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.0.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.1.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.1.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.2.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.2.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.3.spatial_gate",
+                "channels": 112
+              },
+              {
+                "name": "middle.3.channel_gate",
+                "channels": 112
+              },
+              {
+                "name": "decoders.0.0.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.0.0.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.0.1.spatial_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.0.1.channel_gate",
+                "channels": 64
+              },
+              {
+                "name": "decoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.2.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.channel_gate",
+                "channels": 16
+              }
+            ],
+            "lite_sca": [
+              {
+                "name": "encoders.2.0.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.1.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.2.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "encoders.2.3.lite_sca",
+                "channels": 64
+              },
+              {
+                "name": "middle.0.lite_sca",
+                "channels": 112
+              },
+              {
+                "name": "middle.1.lite_sca",
+                "channels": 112
+              },
+              {
+                "name": "middle.2.lite_sca",
+                "channels": 112
+              },
+              {
+                "name": "middle.3.lite_sca",
+                "channels": 112
+              }
+            ],
+            "legacy_replacements": []
+          },
+          "mixed_precision_boundary": true
+        },
+        "metrics": {
+          "candidate_id": "M112-16",
+          "raw_psnr_drop_db": 0.0,
+          "ssim_drop": 0.0003056157942418203,
+          "delta_e00_increase": 0.028258806094527245,
+          "worst_camera_iso_drop_db": 0.0,
+          "macs": 36389058048,
+          "activation_peak_bytes": 50331648,
+          "cast_count": 3,
+          "qdq_count": 904,
+          "ort_p95_ms": 6.78404001519084,
+          "parameter_count": 815348,
+          "onnx_size_bytes": 2239223,
+          "max_saturation_rate": 0.0008544921875,
+          "numerical_valid": true,
+          "graph_valid": true,
+          "mixed_precision_valid": true
+        }
+      },
+      "S3-48-16": {
+        "pruning": {
+          "target_ratio": 0.131607727224744,
+          "parameter_count_before": 947300,
+          "parameter_count_after": 822628,
+          "parameter_reduction": 0.131607727224744,
+          "macs_before": 49694208,
+          "macs_after": 42494464,
+          "mac_reduction": 0.1448809487013054,
+          "feature_channels": [
+            16,
+            32,
+            48,
+            128
+          ],
+          "rounds": [
+            {
+              "round": 1,
+              "stage": 2,
+              "removed_indices": [
+                3,
+                5,
+                6,
+                7,
+                8,
+                10,
+                14,
+                20,
+                21,
+                24,
+                27,
+                37,
+                41,
+                49,
+                50,
+                54
+              ],
+              "width_before": 64,
+              "width_after": 48,
+              "parameter_reduction": 0.131607727224744
+            }
+          ]
+        },
+        "frozen": {
+          "weights": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\fp16_topology\\model_fp32.safetensors",
+          "topology": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\fp16_topology\\topology.json",
+          "model": "Conditional MobileNAFNet Dark Preview V6.3",
+          "architecture_version": "6.3",
+          "image_channels": 4,
+          "base_width": 16,
+          "encoder_blocks": [
+            2,
+            2,
+            4
+          ],
+          "middle_blocks": 4,
+          "decoder_blocks": [
+            2,
+            2,
+            2
+          ],
+          "feature_channels": [
+            16,
+            32,
+            48,
+            128
+          ],
+          "condition_dim": 24,
+          "film_injection": [
+            "encoder_stage_2",
+            "encoder_stage_3",
+            "middle"
+          ],
+          "lite_sca_stages": [
+            "encoder_stage_3",
+            "middle"
+          ],
+          "lite_sca_block_count": 8,
+          "layer_norm": false,
+          "upsample": "nearest_resize_plus_conv",
+          "film_precision": {
+            "encoder_stage_2": "fp16",
+            "encoder_stage_3": "int8_dynamic_affine",
+            "middle": "int8_dynamic_affine"
+          },
+          "condition_cast": "single_fp32_to_model_dtype",
+          "output_semantics": "noise_pred",
+          "strength_policy": "inside_graph_output_scale",
+          "weights_file": "model_fp32.safetensors",
+          "weights_sha256": "aec1992cb45a141d7abefbb347c961ee6c39610e8d4c5938d9819b1fd059288b"
+        },
+        "recovery": {
+          "default_steps": 1,
+          "maximum_steps": 1,
+          "quality_after_default": {
+            "raw_psnr_drop_db": 0.0011274657140134536,
+            "ssim_drop": 0.00033669787403900475
+          },
+          "extended_to_maximum": false,
+          "initial": {
+            "stage": "S3-48-16_recovery",
+            "teacher_mode": "eval_fp32_no_grad",
+            "student_amp": false,
+            "config": {
+              "stage_name": "S3-48-16_recovery",
+              "output_dir": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_recovery",
+              "steps": 1,
+              "learning_rate": 5e-05,
+              "weight_decay": 0.0001,
+              "gradient_clip": 1.0,
+              "accumulation_steps": 1,
+              "warmup_steps": 0,
+              "seed": 20260811,
+              "device": "cpu",
+              "student_amp": true,
+              "checkpoint_interval": 0,
+              "resume_from": null,
+              "memory_soft_limit_gb": 22.0,
+              "student_activation_checkpointing": false
+            },
+            "config_hash": "3039fb2956914954ed699263ecda50333f9327a466dc1e2a0b0c4c126f86b3c4",
+            "device": "cpu",
+            "elapsed_seconds": 0.2061348999850452,
+            "peak_memory_gb": 0.0,
+            "memory_soft_limit_exceeded": false,
+            "best_step": 1,
+            "best_raw_psnr": 26.576828637997615,
+            "best_model": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_recovery\\best_model.safetensors",
+            "final_model": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_recovery\\final_model.safetensors",
+            "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_recovery\\best_model.safetensors",
+            "history": [
+              {
+                "step": 1,
+                "loss_total": 0.19673296809196472,
+                "loss_feature_kd": 1.1017959117889404,
+                "loss_attention_kd": 0.009348589926958084,
+                "loss_temporal": 0.04149581119418144,
+                "raw_psnr": 26.576828637997615,
+                "gradient_norm": 0.36807748675346375,
+                "updated": 1
+              }
+            ]
+          },
+          "extension": null
+        },
+        "phase1": {
+          "stage": "S3-48-16_phase1_fullsize",
+          "config": {
+            "stage_name": "S3-48-16_phase1_fullsize",
+            "output_dir": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_phase1_fullsize",
+            "steps": 1,
+            "learning_rate": 1e-05,
+            "weight_decay": 0.0001,
+            "gradient_clip": 1.0,
+            "accumulation_steps": 1,
+            "warmup_steps": 0,
+            "seed": 20260811,
+            "device": "cpu",
+            "student_amp": true,
+            "checkpoint_interval": 0,
+            "resume_from": null,
+            "memory_soft_limit_gb": 22.0,
+            "student_activation_checkpointing": false
+          },
+          "config_hash": "11d142c1ffa92c16123dfd2f7b0137e8a0328a115f1ca54837425b9733c66bb7",
+          "device": "cpu",
+          "elapsed_seconds": 0.11118289991281927,
+          "peak_memory_gb": 0.0,
+          "memory_soft_limit_exceeded": false,
+          "best_step": 1,
+          "best_raw_psnr": 26.575249736241524,
+          "best_model": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_phase1_fullsize\\best_model.safetensors",
+          "final_model": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_phase1_fullsize\\final_model.safetensors",
+          "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\training\\S3-48-16_phase1_fullsize\\best_model.safetensors",
+          "history": [
+            {
+              "step": 1,
+              "loss_total": 0.05256376788020134,
+              "raw_psnr": 26.575249736241524,
+              "gradient_norm": 0.2020241767168045,
+              "updated": 1
+            }
+          ]
+        },
+        "q1": {
+          "policy": {
+            "activation_offset": true,
+            "precision_mapping": "fixed_v6_3_mixed",
+            "weight_bits": 8,
+            "activation_bits": 8,
+            "residual_add_fp16": true
+          },
+          "config_hash": "187e40248a5b219dde82ce9a08018f07b39467ee235b38201f72755943d8ec61",
+          "run_through_phase": "q1",
+          "q0_quantizer_count": 312,
+          "history": [
+            {
+              "phase": "q1",
+              "step": 1,
+              "loss_total": 0.19782805442810059,
+              "loss_feature_kd": 1.1160197257995605,
+              "loss_attention_kd": 0.009892084635794163,
+              "loss_temporal": 0.042036183178424835,
+              "loss_gate": 0.0,
+              "raw_psnr": 26.574604091727394,
+              "gradient_norm": 5.997299012960866e-08
+            }
+          ],
+          "film_audit": {
+            "per_camera": {
+              "main": {
+                "gamma_mean_abs_error": 0.0,
+                "gamma_max_abs_error": 0.0,
+                "beta_mean_abs_error": 0.0,
+                "beta_max_abs_error": 0.0
+              },
+              "tele": {
+                "gamma_mean_abs_error": 0.0,
+                "gamma_max_abs_error": 0.0,
+                "beta_mean_abs_error": 0.0,
+                "beta_max_abs_error": 0.0
+              }
+            },
+            "condition_encoder_quantizers": {}
+          }
+        },
+        "q1_activation_saturation_probe": {
+          "definition": "quantization_pre_range_overflow / activation_elements",
+          "frames": 8,
+          "camera_balanced": true,
+          "excludes_per_channel_weights": true,
+          "layers": {
+            "encoders.0.0.spatial_expand.input_quant": 6.103515625e-05,
+            "encoders.0.0.spatial_expand.output_quant": 0.0,
+            "encoders.0.0.spatial_dw.input_quant": 0.0,
+            "encoders.0.0.spatial_dw.output_quant": 0.0,
+            "encoders.0.0.spatial_gate.left_quant": 0.0,
+            "encoders.0.0.spatial_gate.output_quant": 0.0,
+            "encoders.0.0.spatial_project.input_quant": 0.0,
+            "encoders.0.0.spatial_project.output_quant": 0.0,
+            "encoders.0.0.channel_expand.input_quant": 6.103515625e-05,
+            "encoders.0.0.channel_expand.output_quant": 0.0,
+            "encoders.0.0.channel_gate.left_quant": 0.0,
+            "encoders.0.0.channel_gate.output_quant": 0.00054931640625,
+            "encoders.0.0.channel_project.input_quant": 0.0,
+            "encoders.0.0.channel_project.output_quant": 0.0,
+            "encoders.0.1.spatial_expand.input_quant": 6.103515625e-05,
+            "encoders.0.1.spatial_expand.output_quant": 6.103515625e-05,
+            "encoders.0.1.spatial_dw.input_quant": 0.0,
+            "encoders.0.1.spatial_dw.output_quant": 9.1552734375e-05,
+            "encoders.0.1.spatial_gate.left_quant": 0.0,
+            "encoders.0.1.spatial_gate.output_quant": 0.0,
+            "encoders.0.1.spatial_project.input_quant": 0.0,
+            "encoders.0.1.spatial_project.output_quant": 0.0,
+            "encoders.0.1.channel_expand.input_quant": 6.103515625e-05,
+            "encoders.0.1.channel_expand.output_quant": 0.0,
+            "encoders.0.1.channel_gate.left_quant": 0.0,
+            "encoders.0.1.channel_gate.output_quant": 0.0,
+            "encoders.0.1.channel_project.input_quant": 0.0,
+            "encoders.0.1.channel_project.output_quant": 0.0,
+            "encoders.1.0.spatial_expand.input_quant": 0.0001220703125,
+            "encoders.1.0.spatial_expand.output_quant": 0.0,
+            "encoders.1.0.spatial_dw.input_quant": 0.0,
+            "encoders.1.0.spatial_dw.output_quant": 0.0,
+            "encoders.1.0.spatial_gate.left_quant": 0.0,
+            "encoders.1.0.spatial_gate.output_quant": 0.0,
+            "encoders.1.0.spatial_project.input_quant": 0.0,
+            "encoders.1.0.spatial_project.output_quant": 0.0,
+            "encoders.1.0.channel_expand.input_quant": 0.0001220703125,
+            "encoders.1.0.channel_expand.output_quant": 0.0,
+            "encoders.1.0.channel_gate.left_quant": 0.0,
+            "encoders.1.0.channel_gate.output_quant": 0.0001220703125,
+            "encoders.1.0.channel_project.input_quant": 0.0,
+            "encoders.1.0.channel_project.output_quant": 0.0,
+            "encoders.1.1.spatial_expand.input_quant": 0.0001220703125,
+            "encoders.1.1.spatial_expand.output_quant": 0.0,
+            "encoders.1.1.spatial_dw.input_quant": 0.0,
+            "encoders.1.1.spatial_dw.output_quant": 0.0,
+            "encoders.1.1.spatial_gate.left_quant": 0.0,
+            "encoders.1.1.spatial_gate.output_quant": 0.0,
+            "encoders.1.1.spatial_project.input_quant": 0.0,
+            "encoders.1.1.spatial_project.output_quant": 0.0,
+            "encoders.1.1.channel_expand.input_quant": 0.0001220703125,
+            "encoders.1.1.channel_expand.output_quant": 0.0,
+            "encoders.1.1.channel_gate.left_quant": 0.0,
+            "encoders.1.1.channel_gate.output_quant": 0.0001220703125,
+            "encoders.1.1.channel_project.input_quant": 0.0,
+            "encoders.1.1.channel_project.output_quant": 0.0,
+            "encoders.2.0.spatial_expand.input_quant": 0.0,
+            "encoders.2.0.spatial_expand.output_quant": 0.0,
+            "encoders.2.0.spatial_dw.input_quant": 0.0,
+            "encoders.2.0.spatial_dw.output_quant": 0.00032552084303461015,
+            "encoders.2.0.spatial_gate.left_quant": 0.0,
+            "encoders.2.0.spatial_gate.output_quant": 0.0,
+            "encoders.2.0.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.0.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.0.lite_sca.feature_quant": 0.0,
+            "encoders.2.0.lite_sca.scale_quant": 0.0,
+            "encoders.2.0.lite_sca.output_quant": 0.0,
+            "encoders.2.0.spatial_project.input_quant": 0.0,
+            "encoders.2.0.spatial_project.output_quant": 0.0,
+            "encoders.2.0.channel_expand.input_quant": 0.0,
+            "encoders.2.0.channel_expand.output_quant": 0.0,
+            "encoders.2.0.channel_gate.left_quant": 0.0,
+            "encoders.2.0.channel_gate.output_quant": 0.0,
+            "encoders.2.0.channel_project.input_quant": 0.0,
+            "encoders.2.0.channel_project.output_quant": 0.0,
+            "encoders.2.1.spatial_expand.input_quant": 0.0,
+            "encoders.2.1.spatial_expand.output_quant": 0.0,
+            "encoders.2.1.spatial_dw.input_quant": 0.0,
+            "encoders.2.1.spatial_dw.output_quant": 0.0,
+            "encoders.2.1.spatial_gate.left_quant": 0.0,
+            "encoders.2.1.spatial_gate.output_quant": 0.0,
+            "encoders.2.1.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.1.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.1.lite_sca.feature_quant": 0.0,
+            "encoders.2.1.lite_sca.scale_quant": 0.0,
+            "encoders.2.1.lite_sca.output_quant": 0.0,
+            "encoders.2.1.spatial_project.input_quant": 0.0,
+            "encoders.2.1.spatial_project.output_quant": 0.0,
+            "encoders.2.1.channel_expand.input_quant": 0.0,
+            "encoders.2.1.channel_expand.output_quant": 0.0,
+            "encoders.2.1.channel_gate.left_quant": 0.0,
+            "encoders.2.1.channel_gate.output_quant": 0.0,
+            "encoders.2.1.channel_project.input_quant": 0.0,
+            "encoders.2.1.channel_project.output_quant": 0.0,
+            "encoders.2.2.spatial_expand.input_quant": 0.0,
+            "encoders.2.2.spatial_expand.output_quant": 0.0,
+            "encoders.2.2.spatial_dw.input_quant": 0.0,
+            "encoders.2.2.spatial_dw.output_quant": 0.0,
+            "encoders.2.2.spatial_gate.left_quant": 0.0,
+            "encoders.2.2.spatial_gate.output_quant": 0.0,
+            "encoders.2.2.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.2.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.2.lite_sca.feature_quant": 0.0,
+            "encoders.2.2.lite_sca.scale_quant": 0.0,
+            "encoders.2.2.lite_sca.output_quant": 0.0,
+            "encoders.2.2.spatial_project.input_quant": 0.0,
+            "encoders.2.2.spatial_project.output_quant": 0.0,
+            "encoders.2.2.channel_expand.input_quant": 0.0,
+            "encoders.2.2.channel_expand.output_quant": 0.0,
+            "encoders.2.2.channel_gate.left_quant": 0.0,
+            "encoders.2.2.channel_gate.output_quant": 0.00032552084303461015,
+            "encoders.2.2.channel_project.input_quant": 0.0,
+            "encoders.2.2.channel_project.output_quant": 0.0,
+            "encoders.2.3.spatial_expand.input_quant": 0.0,
+            "encoders.2.3.spatial_expand.output_quant": 0.0,
+            "encoders.2.3.spatial_dw.input_quant": 0.0,
+            "encoders.2.3.spatial_dw.output_quant": 0.0,
+            "encoders.2.3.spatial_gate.left_quant": 0.0,
+            "encoders.2.3.spatial_gate.output_quant": 0.0,
+            "encoders.2.3.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.3.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.3.lite_sca.feature_quant": 0.0,
+            "encoders.2.3.lite_sca.scale_quant": 0.0,
+            "encoders.2.3.lite_sca.output_quant": 0.0,
+            "encoders.2.3.spatial_project.input_quant": 0.0,
+            "encoders.2.3.spatial_project.output_quant": 0.0,
+            "encoders.2.3.channel_expand.input_quant": 0.0,
+            "encoders.2.3.channel_expand.output_quant": 0.0,
+            "encoders.2.3.channel_gate.left_quant": 0.0,
+            "encoders.2.3.channel_gate.output_quant": 0.0,
+            "encoders.2.3.channel_project.input_quant": 0.0,
+            "encoders.2.3.channel_project.output_quant": 0.0,
+            "downs.0.input_quant": 6.103515625e-05,
+            "downs.0.output_quant": 0.0001220703125,
+            "downs.1.input_quant": 0.0001220703125,
+            "downs.1.output_quant": 0.0,
+            "downs.2.input_quant": 0.0,
+            "downs.2.output_quant": 0.0,
+            "middle.0.spatial_expand.input_quant": 0.0,
+            "middle.0.spatial_expand.output_quant": 0.0,
+            "middle.0.spatial_dw.input_quant": 0.0,
+            "middle.0.spatial_dw.output_quant": 0.0,
+            "middle.0.spatial_gate.left_quant": 0.0,
+            "middle.0.spatial_gate.output_quant": 0.0,
+            "middle.0.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.0.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.0.lite_sca.feature_quant": 0.0,
+            "middle.0.lite_sca.scale_quant": 0.0,
+            "middle.0.lite_sca.output_quant": 0.0,
+            "middle.0.spatial_project.input_quant": 0.0,
+            "middle.0.spatial_project.output_quant": 0.0,
+            "middle.0.channel_expand.input_quant": 0.0,
+            "middle.0.channel_expand.output_quant": 0.0,
+            "middle.0.channel_gate.left_quant": 0.0,
+            "middle.0.channel_gate.output_quant": 0.0,
+            "middle.0.channel_project.input_quant": 0.0,
+            "middle.0.channel_project.output_quant": 0.0,
+            "middle.1.spatial_expand.input_quant": 0.0,
+            "middle.1.spatial_expand.output_quant": 0.0,
+            "middle.1.spatial_dw.input_quant": 0.0,
+            "middle.1.spatial_dw.output_quant": 0.0,
+            "middle.1.spatial_gate.left_quant": 0.0,
+            "middle.1.spatial_gate.output_quant": 0.0,
+            "middle.1.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.1.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.1.lite_sca.feature_quant": 0.0,
+            "middle.1.lite_sca.scale_quant": 0.0,
+            "middle.1.lite_sca.output_quant": 0.0,
+            "middle.1.spatial_project.input_quant": 0.0,
+            "middle.1.spatial_project.output_quant": 0.0,
+            "middle.1.channel_expand.input_quant": 0.0,
+            "middle.1.channel_expand.output_quant": 0.0,
+            "middle.1.channel_gate.left_quant": 0.0,
+            "middle.1.channel_gate.output_quant": 0.0,
+            "middle.1.channel_project.input_quant": 0.0,
+            "middle.1.channel_project.output_quant": 0.0,
+            "middle.2.spatial_expand.input_quant": 0.0,
+            "middle.2.spatial_expand.output_quant": 0.0,
+            "middle.2.spatial_dw.input_quant": 0.0,
+            "middle.2.spatial_dw.output_quant": 0.0,
+            "middle.2.spatial_gate.left_quant": 0.0,
+            "middle.2.spatial_gate.output_quant": 0.0,
+            "middle.2.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.2.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.2.lite_sca.feature_quant": 0.0,
+            "middle.2.lite_sca.scale_quant": 0.0,
+            "middle.2.lite_sca.output_quant": 0.0,
+            "middle.2.spatial_project.input_quant": 0.0,
+            "middle.2.spatial_project.output_quant": 0.0,
+            "middle.2.channel_expand.input_quant": 0.0,
+            "middle.2.channel_expand.output_quant": 0.0,
+            "middle.2.channel_gate.left_quant": 0.0,
+            "middle.2.channel_gate.output_quant": 0.0,
+            "middle.2.channel_project.input_quant": 0.0,
+            "middle.2.channel_project.output_quant": 0.0,
+            "middle.3.spatial_expand.input_quant": 0.0,
+            "middle.3.spatial_expand.output_quant": 0.0,
+            "middle.3.spatial_dw.input_quant": 0.0,
+            "middle.3.spatial_dw.output_quant": 0.0,
+            "middle.3.spatial_gate.left_quant": 0.0,
+            "middle.3.spatial_gate.output_quant": 0.0,
+            "middle.3.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.3.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.3.lite_sca.feature_quant": 0.0,
+            "middle.3.lite_sca.scale_quant": 0.0,
+            "middle.3.lite_sca.output_quant": 0.0,
+            "middle.3.spatial_project.input_quant": 0.0,
+            "middle.3.spatial_project.output_quant": 0.0,
+            "middle.3.channel_expand.input_quant": 0.0,
+            "middle.3.channel_expand.output_quant": 0.0,
+            "middle.3.channel_gate.left_quant": 0.0,
+            "middle.3.channel_gate.output_quant": 0.0,
+            "middle.3.channel_project.input_quant": 0.0,
+            "middle.3.channel_project.output_quant": 0.0,
+            "ups.0.conv.input_quant": 0.0009765625,
+            "ups.0.conv.output_quant": 0.0,
+            "ups.1.conv.input_quant": 0.0,
+            "ups.1.conv.output_quant": 0.0,
+            "ups.2.conv.input_quant": 0.0,
+            "ups.2.conv.output_quant": 6.103515625e-05,
+            "decoders.0.0.spatial_expand.input_quant": 0.0,
+            "decoders.0.0.spatial_expand.output_quant": 0.0,
+            "decoders.0.0.spatial_dw.input_quant": 0.0,
+            "decoders.0.0.spatial_dw.output_quant": 0.0,
+            "decoders.0.0.spatial_gate.left_quant": 0.0,
+            "decoders.0.0.spatial_gate.output_quant": 0.0,
+            "decoders.0.0.spatial_project.input_quant": 0.0,
+            "decoders.0.0.spatial_project.output_quant": 0.0,
+            "decoders.0.0.channel_expand.input_quant": 0.0,
+            "decoders.0.0.channel_expand.output_quant": 0.0,
+            "decoders.0.0.channel_gate.left_quant": 0.0,
+            "decoders.0.0.channel_gate.output_quant": 0.0,
+            "decoders.0.0.channel_project.input_quant": 0.0,
+            "decoders.0.0.channel_project.output_quant": 0.0,
+            "decoders.0.1.spatial_expand.input_quant": 0.0,
+            "decoders.0.1.spatial_expand.output_quant": 0.0,
+            "decoders.0.1.spatial_dw.input_quant": 0.0,
+            "decoders.0.1.spatial_dw.output_quant": 0.0,
+            "decoders.0.1.spatial_gate.left_quant": 0.0,
+            "decoders.0.1.spatial_gate.output_quant": 0.0,
+            "decoders.0.1.spatial_project.input_quant": 0.0,
+            "decoders.0.1.spatial_project.output_quant": 0.0,
+            "decoders.0.1.channel_expand.input_quant": 0.0,
+            "decoders.0.1.channel_expand.output_quant": 0.0,
+            "decoders.0.1.channel_gate.left_quant": 0.0,
+            "decoders.0.1.channel_gate.output_quant": 0.0,
+            "decoders.0.1.channel_project.input_quant": 0.0,
+            "decoders.0.1.channel_project.output_quant": 0.0,
+            "decoders.1.0.spatial_expand.input_quant": 0.0003662109375,
+            "decoders.1.0.spatial_expand.output_quant": 0.0,
+            "decoders.1.0.spatial_dw.input_quant": 0.0,
+            "decoders.1.0.spatial_dw.output_quant": 0.0008544921875,
+            "decoders.1.0.spatial_gate.left_quant": 0.0,
+            "decoders.1.0.spatial_gate.output_quant": 0.0,
+            "decoders.1.0.spatial_project.input_quant": 0.0,
+            "decoders.1.0.spatial_project.output_quant": 0.0,
+            "decoders.1.0.channel_expand.input_quant": 0.0003662109375,
+            "decoders.1.0.channel_expand.output_quant": 0.00042724609375,
+            "decoders.1.0.channel_gate.left_quant": 0.0,
+            "decoders.1.0.channel_gate.output_quant": 0.0003662109375,
+            "decoders.1.0.channel_project.input_quant": 0.000244140625,
+            "decoders.1.0.channel_project.output_quant": 0.0,
+            "decoders.1.1.spatial_expand.input_quant": 0.0003662109375,
+            "decoders.1.1.spatial_expand.output_quant": 0.0001220703125,
+            "decoders.1.1.spatial_dw.input_quant": 0.0,
+            "decoders.1.1.spatial_dw.output_quant": 0.000732421875,
+            "decoders.1.1.spatial_gate.left_quant": 0.0,
+            "decoders.1.1.spatial_gate.output_quant": 0.0,
+            "decoders.1.1.spatial_project.input_quant": 0.0,
+            "decoders.1.1.spatial_project.output_quant": 0.0,
+            "decoders.1.1.channel_expand.input_quant": 0.0003662109375,
+            "decoders.1.1.channel_expand.output_quant": 0.0,
+            "decoders.1.1.channel_gate.left_quant": 0.0,
+            "decoders.1.1.channel_gate.output_quant": 0.0003662109375,
+            "decoders.1.1.channel_project.input_quant": 0.0,
+            "decoders.1.1.channel_project.output_quant": 0.0,
+            "decoders.2.0.spatial_expand.input_quant": 0.0,
+            "decoders.2.0.spatial_expand.output_quant": 6.103515625e-05,
+            "decoders.2.0.spatial_dw.input_quant": 0.0,
+            "decoders.2.0.spatial_dw.output_quant": 0.0,
+            "decoders.2.0.spatial_gate.left_quant": 0.0,
+            "decoders.2.0.spatial_gate.output_quant": 0.00018310546875,
+            "decoders.2.0.spatial_project.input_quant": 0.0,
+            "decoders.2.0.spatial_project.output_quant": 0.0,
+            "decoders.2.0.channel_expand.input_quant": 0.0,
+            "decoders.2.0.channel_expand.output_quant": 0.0,
+            "decoders.2.0.channel_gate.left_quant": 0.0,
+            "decoders.2.0.channel_gate.output_quant": 0.00018310546875,
+            "decoders.2.0.channel_project.input_quant": 0.000244140625,
+            "decoders.2.0.channel_project.output_quant": 0.0,
+            "decoders.2.1.spatial_expand.input_quant": 0.0,
+            "decoders.2.1.spatial_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.1.spatial_dw.input_quant": 0.0,
+            "decoders.2.1.spatial_dw.output_quant": 0.0,
+            "decoders.2.1.spatial_gate.left_quant": 0.0,
+            "decoders.2.1.spatial_gate.output_quant": 0.000732421875,
+            "decoders.2.1.spatial_project.input_quant": 0.000732421875,
+            "decoders.2.1.spatial_project.output_quant": 0.0,
+            "decoders.2.1.channel_expand.input_quant": 0.0,
+            "decoders.2.1.channel_expand.output_quant": 0.0,
+            "decoders.2.1.channel_gate.left_quant": 0.0,
+            "decoders.2.1.channel_gate.output_quant": 0.000244140625,
+            "decoders.2.1.channel_project.input_quant": 6.103515625e-05,
+            "decoders.2.1.channel_project.output_quant": 0.0,
+            "film_stage3.feature_quant": 0.0,
+            "film_stage3.gamma_quant": 0.0,
+            "film_stage3.beta_quant": 0.0,
+            "film_stage3.output_quant": 0.0,
+            "film_middle.feature_quant": 0.0,
+            "film_middle.gamma_quant": 0.0,
+            "film_middle.beta_quant": 0.0,
+            "film_middle.output_quant": 0.0
+          },
+          "maximum": 0.0009765625,
+          "range_tuning_history": [
+            {
+              "iteration": 0,
+              "maximum": 0.00439453125
+            },
+            {
+              "iteration": 1,
+              "maximum": 0.00390625
+            },
+            {
+              "iteration": 2,
+              "maximum": 0.00146484375
+            },
+            {
+              "iteration": 3,
+              "maximum": 0.0009765625
+            }
+          ],
+          "passed": true
+        },
+        "reference_onnx": {
+          "profile_mode": "smoke",
+          "compile_height": 32,
+          "compile_width": 48,
+          "release_compile_height": 768,
+          "release_compile_width": 1024,
+          "raw_height": 1536,
+          "raw_width": 2048,
+          "path": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\onnx_reference\\candidate_reference_qdq.onnx",
+          "sha256": "fa44511f53fb1e7d929631d1907e556721d22fc2dec03766ee9830f4cf009369",
+          "operators": [
+            "Add",
+            "Cast",
+            "Clip",
+            "Constant",
+            "Conv",
+            "DequantizeLinear",
+            "Gemm",
+            "GlobalAveragePool",
+            "HardSigmoid",
+            "Identity",
+            "Mul",
+            "QuantizeLinear",
+            "Relu",
+            "Resize",
+            "Slice",
+            "Unsqueeze"
+          ],
+          "operator_counts": {
+            "Add": 45,
+            "Cast": 1,
+            "Clip": 6,
+            "Constant": 282,
+            "Conv": 106,
+            "DequantizeLinear": 452,
+            "Gemm": 5,
+            "GlobalAveragePool": 8,
+            "HardSigmoid": 8,
+            "Identity": 417,
+            "Mul": 90,
+            "QuantizeLinear": 452,
+            "Relu": 2,
+            "Resize": 3,
+            "Slice": 79,
+            "Unsqueeze": 14
+          },
+          "unsupported_operators": [],
+          "forbidden_gate_operators": [],
+          "dynamic_slice_inputs": [],
+          "input_shapes": {
+            "packed_raw": [
+              1,
+              4,
+              32,
+              48
+            ],
+            "condition": [
+              1,
+              24
+            ]
+          },
+          "input_element_types": {
+            "packed_raw": 1,
+            "condition": 1
+          },
+          "output_element_types": {
+            "noise_pred": 1
+          },
+          "condition_cast_count": 1,
+          "alignment": {
+            "available": true,
+            "max_abs_error": 2.893153578042984e-06,
+            "mean_abs_error": 6.644533101507477e-08,
+            "reason": ""
+          },
+          "gate_export": {
+            "global_monkey_patch": false,
+            "static_gates": [
+              {
+                "name": "encoders.0.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.2.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.0.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.1.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.1.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.2.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.2.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.3.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.3.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "decoders.0.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.2.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.channel_gate",
+                "channels": 16
+              }
+            ],
+            "lite_sca": [
+              {
+                "name": "encoders.2.0.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.lite_sca",
+                "channels": 128
+              },
+              {
+                "name": "middle.1.lite_sca",
+                "channels": 128
+              },
+              {
+                "name": "middle.2.lite_sca",
+                "channels": 128
+              },
+              {
+                "name": "middle.3.lite_sca",
+                "channels": 128
+              }
+            ],
+            "legacy_replacements": []
+          },
+          "mixed_precision_boundary": false
+        },
+        "mixed_onnx": {
+          "profile_mode": "smoke",
+          "compile_height": 32,
+          "compile_width": 48,
+          "release_compile_height": 768,
+          "release_compile_width": 1024,
+          "raw_height": 1536,
+          "raw_width": 2048,
+          "path": "artifacts\\v6_3_cpu_smoke\\candidates\\S3-48-16\\onnx_mixed\\dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+          "sha256": "0f6ccc35901215043fcccb0f92c32666e5612723718e374baae525508082667d",
+          "operators": [
+            "Add",
+            "Cast",
+            "Clip",
+            "Constant",
+            "Conv",
+            "DequantizeLinear",
+            "Gemm",
+            "GlobalAveragePool",
+            "HardSigmoid",
+            "Identity",
+            "Mul",
+            "QuantizeLinear",
+            "Relu",
+            "Resize",
+            "Slice",
+            "Unsqueeze"
+          ],
+          "operator_counts": {
+            "Add": 45,
+            "Cast": 3,
+            "Clip": 6,
+            "Constant": 282,
+            "Conv": 106,
+            "DequantizeLinear": 452,
+            "Gemm": 5,
+            "GlobalAveragePool": 8,
+            "HardSigmoid": 8,
+            "Identity": 464,
+            "Mul": 90,
+            "QuantizeLinear": 452,
+            "Relu": 2,
+            "Resize": 3,
+            "Slice": 79,
+            "Unsqueeze": 14
+          },
+          "unsupported_operators": [],
+          "forbidden_gate_operators": [],
+          "dynamic_slice_inputs": [],
+          "input_shapes": {
+            "packed_raw": [
+              1,
+              4,
+              32,
+              48
+            ],
+            "condition": [
+              1,
+              24
+            ]
+          },
+          "input_element_types": {
+            "packed_raw": 10,
+            "condition": 1
+          },
+          "output_element_types": {
+            "noise_pred": 10
+          },
+          "condition_cast_count": 1,
+          "alignment": {
+            "available": false,
+            "max_abs_error": null,
+            "mean_abs_error": null,
+            "reason": "CPU ONNX Runtime 不作为 FP16 Q/DQ 部署图数值证据；使用独立 FP32 Q/DQ Reference 并等待目标端"
+          },
+          "gate_export": {
+            "global_monkey_patch": false,
+            "static_gates": [
+              {
+                "name": "encoders.0.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.2.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.0.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.1.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.1.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.2.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.2.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.3.spatial_gate",
+                "channels": 128
+              },
+              {
+                "name": "middle.3.channel_gate",
+                "channels": 128
+              },
+              {
+                "name": "decoders.0.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.2.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.channel_gate",
+                "channels": 16
+              }
+            ],
+            "lite_sca": [
+              {
+                "name": "encoders.2.0.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.lite_sca",
+                "channels": 128
+              },
+              {
+                "name": "middle.1.lite_sca",
+                "channels": 128
+              },
+              {
+                "name": "middle.2.lite_sca",
+                "channels": 128
+              },
+              {
+                "name": "middle.3.lite_sca",
+                "channels": 128
+              }
+            ],
+            "legacy_replacements": []
+          },
+          "mixed_precision_boundary": true
+        },
+        "metrics": {
+          "candidate_id": "S3-48-16",
+          "raw_psnr_drop_db": 0.0,
+          "ssim_drop": 0.0003208135686886271,
+          "delta_e00_increase": 0.027835864573717117,
+          "worst_camera_iso_drop_db": 0.0,
+          "macs": 32587445760,
+          "activation_peak_bytes": 50331648,
+          "cast_count": 3,
+          "qdq_count": 904,
+          "ort_p95_ms": 6.177660031244159,
+          "parameter_count": 822628,
+          "onnx_size_bytes": 2253796,
+          "max_saturation_rate": 0.0009765625,
+          "numerical_valid": true,
+          "graph_valid": true,
+          "mixed_precision_valid": true
+        }
+      },
+      "P36H-16": {
+        "pruning": {
+          "target_ratio": 0.38533094056792994,
+          "parameter_count_before": 947300,
+          "parameter_count_after": 582276,
+          "parameter_reduction": 0.38533094056792994,
+          "macs_before": 49694208,
+          "macs_after": 38562304,
+          "mac_reduction": 0.2240080775610711,
+          "feature_channels": [
+            16,
+            32,
+            48,
+            96
+          ],
+          "rounds": [
+            {
+              "round": 1,
+              "stage": 2,
+              "removed_indices": [
+                3,
+                5,
+                6,
+                7,
+                8,
+                10,
+                14,
+                20,
+                21,
+                24,
+                27,
+                37,
+                41,
+                49,
+                50,
+                54
+              ],
+              "width_before": 64,
+              "width_after": 48,
+              "parameter_reduction": 0.131607727224744
+            },
+            {
+              "round": 2,
+              "stage": 3,
+              "removed_indices": [
+                4,
+                19,
+                29,
+                39,
+                59,
+                62,
+                66,
+                80,
+                91,
+                94,
+                97,
+                100,
+                104,
+                106,
+                112,
+                118
+              ],
+              "width_before": 128,
+              "width_after": 112,
+              "parameter_reduction": 0.2660361026074105
+            },
+            {
+              "round": 3,
+              "stage": 3,
+              "removed_indices": [
+                6,
+                18,
+                22,
+                24,
+                26,
+                27,
+                41,
+                45,
+                47,
+                52,
+                61,
+                70,
+                82,
+                100,
+                104,
+                107
+              ],
+              "width_before": 112,
+              "width_after": 96,
+              "parameter_reduction": 0.38533094056792994
+            }
+          ]
+        },
+        "frozen": {
+          "weights": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\fp16_topology\\model_fp32.safetensors",
+          "topology": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\fp16_topology\\topology.json",
+          "model": "Conditional MobileNAFNet Dark Preview V6.3",
+          "architecture_version": "6.3",
+          "image_channels": 4,
+          "base_width": 16,
+          "encoder_blocks": [
+            2,
+            2,
+            4
+          ],
+          "middle_blocks": 4,
+          "decoder_blocks": [
+            2,
+            2,
+            2
+          ],
+          "feature_channels": [
+            16,
+            32,
+            48,
+            96
+          ],
+          "condition_dim": 24,
+          "film_injection": [
+            "encoder_stage_2",
+            "encoder_stage_3",
+            "middle"
+          ],
+          "lite_sca_stages": [
+            "encoder_stage_3",
+            "middle"
+          ],
+          "lite_sca_block_count": 8,
+          "layer_norm": false,
+          "upsample": "nearest_resize_plus_conv",
+          "film_precision": {
+            "encoder_stage_2": "fp16",
+            "encoder_stage_3": "int8_dynamic_affine",
+            "middle": "int8_dynamic_affine"
+          },
+          "condition_cast": "single_fp32_to_model_dtype",
+          "output_semantics": "noise_pred",
+          "strength_policy": "inside_graph_output_scale",
+          "weights_file": "model_fp32.safetensors",
+          "weights_sha256": "0c17191d52764580c65b28f0849843eaab817c6970561dc14d8d2392164de1fc"
+        },
+        "recovery": {
+          "default_steps": 1,
+          "maximum_steps": 1,
+          "quality_after_default": {
+            "raw_psnr_drop_db": 0.0012313267546666395,
+            "ssim_drop": 0.00034438265478853314
+          },
+          "extended_to_maximum": false,
+          "initial": {
+            "stage": "P36H-16_recovery",
+            "teacher_mode": "eval_fp32_no_grad",
+            "student_amp": false,
+            "config": {
+              "stage_name": "P36H-16_recovery",
+              "output_dir": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_recovery",
+              "steps": 1,
+              "learning_rate": 5e-05,
+              "weight_decay": 0.0001,
+              "gradient_clip": 1.0,
+              "accumulation_steps": 1,
+              "warmup_steps": 0,
+              "seed": 20260811,
+              "device": "cpu",
+              "student_amp": true,
+              "checkpoint_interval": 0,
+              "resume_from": null,
+              "memory_soft_limit_gb": 22.0,
+              "student_activation_checkpointing": false
+            },
+            "config_hash": "63822daea8ae2728336d7005a9294692489bd2f3e81251e2ef14327947105f78",
+            "device": "cpu",
+            "elapsed_seconds": 0.20984510006383061,
+            "peak_memory_gb": 0.0,
+            "memory_soft_limit_exceeded": false,
+            "best_step": 1,
+            "best_raw_psnr": 26.57674634626046,
+            "best_model": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_recovery\\best_model.safetensors",
+            "final_model": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_recovery\\final_model.safetensors",
+            "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_recovery\\best_model.safetensors",
+            "history": [
+              {
+                "step": 1,
+                "loss_total": 0.1992524266242981,
+                "loss_feature_kd": 1.1273486614227295,
+                "loss_attention_kd": 0.009882399812340736,
+                "loss_temporal": 0.04024968296289444,
+                "raw_psnr": 26.57674634626046,
+                "gradient_norm": 0.3651629686355591,
+                "updated": 1
+              }
+            ]
+          },
+          "extension": null
+        },
+        "phase1": {
+          "stage": "P36H-16_phase1_fullsize",
+          "config": {
+            "stage_name": "P36H-16_phase1_fullsize",
+            "output_dir": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_phase1_fullsize",
+            "steps": 1,
+            "learning_rate": 1e-05,
+            "weight_decay": 0.0001,
+            "gradient_clip": 1.0,
+            "accumulation_steps": 1,
+            "warmup_steps": 0,
+            "seed": 20260811,
+            "device": "cpu",
+            "student_amp": true,
+            "checkpoint_interval": 0,
+            "resume_from": null,
+            "memory_soft_limit_gb": 22.0,
+            "student_activation_checkpointing": false
+          },
+          "config_hash": "ecc7e0adba62c82c03c984df425e73fae997387fc0b4f4f86174aac118ddded7",
+          "device": "cpu",
+          "elapsed_seconds": 0.1054863000754267,
+          "peak_memory_gb": 0.0,
+          "memory_soft_limit_exceeded": false,
+          "best_step": 1,
+          "best_raw_psnr": 26.57514587520087,
+          "best_model": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_phase1_fullsize\\best_model.safetensors",
+          "final_model": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_phase1_fullsize\\final_model.safetensors",
+          "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\training\\P36H-16_phase1_fullsize\\best_model.safetensors",
+          "history": [
+            {
+              "step": 1,
+              "loss_total": 0.05256325751543045,
+              "raw_psnr": 26.57514587520087,
+              "gradient_norm": 0.20202456414699554,
+              "updated": 1
+            }
+          ]
+        },
+        "q1": {
+          "policy": {
+            "activation_offset": true,
+            "precision_mapping": "fixed_v6_3_mixed",
+            "weight_bits": 8,
+            "activation_bits": 8,
+            "residual_add_fp16": true
+          },
+          "config_hash": "187e40248a5b219dde82ce9a08018f07b39467ee235b38201f72755943d8ec61",
+          "run_through_phase": "q1",
+          "q0_quantizer_count": 312,
+          "history": [
+            {
+              "phase": "q1",
+              "step": 1,
+              "loss_total": 0.1989944577217102,
+              "loss_feature_kd": 1.1278353929519653,
+              "loss_attention_kd": 0.009791387245059013,
+              "loss_temporal": 0.041847795248031616,
+              "loss_gate": 0.0,
+              "raw_psnr": 26.574524139584206,
+              "gradient_norm": 2.746989125057553e-08
+            }
+          ],
+          "film_audit": {
+            "per_camera": {
+              "main": {
+                "gamma_mean_abs_error": 0.0,
+                "gamma_max_abs_error": 0.0,
+                "beta_mean_abs_error": 0.0,
+                "beta_max_abs_error": 0.0
+              },
+              "tele": {
+                "gamma_mean_abs_error": 0.0,
+                "gamma_max_abs_error": 0.0,
+                "beta_mean_abs_error": 0.0,
+                "beta_max_abs_error": 0.0
+              }
+            },
+            "condition_encoder_quantizers": {}
+          }
+        },
+        "q1_activation_saturation_probe": {
+          "definition": "quantization_pre_range_overflow / activation_elements",
+          "frames": 8,
+          "camera_balanced": true,
+          "excludes_per_channel_weights": true,
+          "layers": {
+            "encoders.0.0.spatial_expand.input_quant": 6.103515625e-05,
+            "encoders.0.0.spatial_expand.output_quant": 0.0,
+            "encoders.0.0.spatial_dw.input_quant": 0.0,
+            "encoders.0.0.spatial_dw.output_quant": 0.0,
+            "encoders.0.0.spatial_gate.left_quant": 0.0,
+            "encoders.0.0.spatial_gate.output_quant": 0.0,
+            "encoders.0.0.spatial_project.input_quant": 0.0,
+            "encoders.0.0.spatial_project.output_quant": 0.0,
+            "encoders.0.0.channel_expand.input_quant": 6.103515625e-05,
+            "encoders.0.0.channel_expand.output_quant": 0.0,
+            "encoders.0.0.channel_gate.left_quant": 0.0,
+            "encoders.0.0.channel_gate.output_quant": 0.00054931640625,
+            "encoders.0.0.channel_project.input_quant": 0.0,
+            "encoders.0.0.channel_project.output_quant": 0.0,
+            "encoders.0.1.spatial_expand.input_quant": 6.103515625e-05,
+            "encoders.0.1.spatial_expand.output_quant": 6.103515625e-05,
+            "encoders.0.1.spatial_dw.input_quant": 0.0,
+            "encoders.0.1.spatial_dw.output_quant": 9.1552734375e-05,
+            "encoders.0.1.spatial_gate.left_quant": 0.0,
+            "encoders.0.1.spatial_gate.output_quant": 0.0,
+            "encoders.0.1.spatial_project.input_quant": 0.0,
+            "encoders.0.1.spatial_project.output_quant": 0.0,
+            "encoders.0.1.channel_expand.input_quant": 6.103515625e-05,
+            "encoders.0.1.channel_expand.output_quant": 0.0,
+            "encoders.0.1.channel_gate.left_quant": 0.0,
+            "encoders.0.1.channel_gate.output_quant": 0.0,
+            "encoders.0.1.channel_project.input_quant": 0.0,
+            "encoders.0.1.channel_project.output_quant": 0.0,
+            "encoders.1.0.spatial_expand.input_quant": 0.0001220703125,
+            "encoders.1.0.spatial_expand.output_quant": 0.0,
+            "encoders.1.0.spatial_dw.input_quant": 0.0,
+            "encoders.1.0.spatial_dw.output_quant": 0.0,
+            "encoders.1.0.spatial_gate.left_quant": 0.0,
+            "encoders.1.0.spatial_gate.output_quant": 0.0,
+            "encoders.1.0.spatial_project.input_quant": 0.0,
+            "encoders.1.0.spatial_project.output_quant": 0.0,
+            "encoders.1.0.channel_expand.input_quant": 0.0001220703125,
+            "encoders.1.0.channel_expand.output_quant": 0.0,
+            "encoders.1.0.channel_gate.left_quant": 0.0,
+            "encoders.1.0.channel_gate.output_quant": 0.0001220703125,
+            "encoders.1.0.channel_project.input_quant": 0.0,
+            "encoders.1.0.channel_project.output_quant": 0.0,
+            "encoders.1.1.spatial_expand.input_quant": 0.0001220703125,
+            "encoders.1.1.spatial_expand.output_quant": 0.0,
+            "encoders.1.1.spatial_dw.input_quant": 0.0,
+            "encoders.1.1.spatial_dw.output_quant": 0.0,
+            "encoders.1.1.spatial_gate.left_quant": 0.0,
+            "encoders.1.1.spatial_gate.output_quant": 0.0,
+            "encoders.1.1.spatial_project.input_quant": 0.0,
+            "encoders.1.1.spatial_project.output_quant": 0.0,
+            "encoders.1.1.channel_expand.input_quant": 0.0001220703125,
+            "encoders.1.1.channel_expand.output_quant": 0.0,
+            "encoders.1.1.channel_gate.left_quant": 0.0,
+            "encoders.1.1.channel_gate.output_quant": 0.0001220703125,
+            "encoders.1.1.channel_project.input_quant": 0.0,
+            "encoders.1.1.channel_project.output_quant": 0.0,
+            "encoders.2.0.spatial_expand.input_quant": 0.0,
+            "encoders.2.0.spatial_expand.output_quant": 0.0,
+            "encoders.2.0.spatial_dw.input_quant": 0.0,
+            "encoders.2.0.spatial_dw.output_quant": 0.00032552084303461015,
+            "encoders.2.0.spatial_gate.left_quant": 0.0,
+            "encoders.2.0.spatial_gate.output_quant": 0.0,
+            "encoders.2.0.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.0.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.0.lite_sca.feature_quant": 0.0,
+            "encoders.2.0.lite_sca.scale_quant": 0.0,
+            "encoders.2.0.lite_sca.output_quant": 0.0,
+            "encoders.2.0.spatial_project.input_quant": 0.0,
+            "encoders.2.0.spatial_project.output_quant": 0.0,
+            "encoders.2.0.channel_expand.input_quant": 0.0,
+            "encoders.2.0.channel_expand.output_quant": 0.0,
+            "encoders.2.0.channel_gate.left_quant": 0.0,
+            "encoders.2.0.channel_gate.output_quant": 0.0,
+            "encoders.2.0.channel_project.input_quant": 0.0,
+            "encoders.2.0.channel_project.output_quant": 0.0,
+            "encoders.2.1.spatial_expand.input_quant": 0.0,
+            "encoders.2.1.spatial_expand.output_quant": 0.0,
+            "encoders.2.1.spatial_dw.input_quant": 0.0,
+            "encoders.2.1.spatial_dw.output_quant": 0.0,
+            "encoders.2.1.spatial_gate.left_quant": 0.0,
+            "encoders.2.1.spatial_gate.output_quant": 0.0,
+            "encoders.2.1.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.1.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.1.lite_sca.feature_quant": 0.0,
+            "encoders.2.1.lite_sca.scale_quant": 0.0,
+            "encoders.2.1.lite_sca.output_quant": 0.0,
+            "encoders.2.1.spatial_project.input_quant": 0.0,
+            "encoders.2.1.spatial_project.output_quant": 0.0,
+            "encoders.2.1.channel_expand.input_quant": 0.0,
+            "encoders.2.1.channel_expand.output_quant": 0.0,
+            "encoders.2.1.channel_gate.left_quant": 0.0,
+            "encoders.2.1.channel_gate.output_quant": 0.0,
+            "encoders.2.1.channel_project.input_quant": 0.0,
+            "encoders.2.1.channel_project.output_quant": 0.0,
+            "encoders.2.2.spatial_expand.input_quant": 0.0,
+            "encoders.2.2.spatial_expand.output_quant": 0.0,
+            "encoders.2.2.spatial_dw.input_quant": 0.0,
+            "encoders.2.2.spatial_dw.output_quant": 0.0,
+            "encoders.2.2.spatial_gate.left_quant": 0.0,
+            "encoders.2.2.spatial_gate.output_quant": 0.0,
+            "encoders.2.2.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.2.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.2.lite_sca.feature_quant": 0.0,
+            "encoders.2.2.lite_sca.scale_quant": 0.0,
+            "encoders.2.2.lite_sca.output_quant": 0.0,
+            "encoders.2.2.spatial_project.input_quant": 0.0,
+            "encoders.2.2.spatial_project.output_quant": 0.0,
+            "encoders.2.2.channel_expand.input_quant": 0.0,
+            "encoders.2.2.channel_expand.output_quant": 0.0,
+            "encoders.2.2.channel_gate.left_quant": 0.0,
+            "encoders.2.2.channel_gate.output_quant": 0.00032552084303461015,
+            "encoders.2.2.channel_project.input_quant": 0.0,
+            "encoders.2.2.channel_project.output_quant": 0.0,
+            "encoders.2.3.spatial_expand.input_quant": 0.0,
+            "encoders.2.3.spatial_expand.output_quant": 0.0,
+            "encoders.2.3.spatial_dw.input_quant": 0.0,
+            "encoders.2.3.spatial_dw.output_quant": 0.0,
+            "encoders.2.3.spatial_gate.left_quant": 0.0,
+            "encoders.2.3.spatial_gate.output_quant": 0.0,
+            "encoders.2.3.lite_sca.channel_conv.input_quant": 0.0,
+            "encoders.2.3.lite_sca.channel_conv.output_quant": 0.0,
+            "encoders.2.3.lite_sca.feature_quant": 0.0,
+            "encoders.2.3.lite_sca.scale_quant": 0.0,
+            "encoders.2.3.lite_sca.output_quant": 0.0,
+            "encoders.2.3.spatial_project.input_quant": 0.0,
+            "encoders.2.3.spatial_project.output_quant": 0.0,
+            "encoders.2.3.channel_expand.input_quant": 0.0,
+            "encoders.2.3.channel_expand.output_quant": 0.0,
+            "encoders.2.3.channel_gate.left_quant": 0.0,
+            "encoders.2.3.channel_gate.output_quant": 0.0,
+            "encoders.2.3.channel_project.input_quant": 0.0,
+            "encoders.2.3.channel_project.output_quant": 0.0,
+            "downs.0.input_quant": 6.103515625e-05,
+            "downs.0.output_quant": 0.0001220703125,
+            "downs.1.input_quant": 0.0001220703125,
+            "downs.1.output_quant": 0.0,
+            "downs.2.input_quant": 0.0,
+            "downs.2.output_quant": 0.0,
+            "middle.0.spatial_expand.input_quant": 0.0,
+            "middle.0.spatial_expand.output_quant": 0.0,
+            "middle.0.spatial_dw.input_quant": 0.0,
+            "middle.0.spatial_dw.output_quant": 0.0,
+            "middle.0.spatial_gate.left_quant": 0.0,
+            "middle.0.spatial_gate.output_quant": 0.0,
+            "middle.0.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.0.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.0.lite_sca.feature_quant": 0.0,
+            "middle.0.lite_sca.scale_quant": 0.0,
+            "middle.0.lite_sca.output_quant": 0.0,
+            "middle.0.spatial_project.input_quant": 0.0,
+            "middle.0.spatial_project.output_quant": 0.0,
+            "middle.0.channel_expand.input_quant": 0.0,
+            "middle.0.channel_expand.output_quant": 0.0,
+            "middle.0.channel_gate.left_quant": 0.0,
+            "middle.0.channel_gate.output_quant": 0.0,
+            "middle.0.channel_project.input_quant": 0.0,
+            "middle.0.channel_project.output_quant": 0.0,
+            "middle.1.spatial_expand.input_quant": 0.0,
+            "middle.1.spatial_expand.output_quant": 0.0,
+            "middle.1.spatial_dw.input_quant": 0.0,
+            "middle.1.spatial_dw.output_quant": 0.0,
+            "middle.1.spatial_gate.left_quant": 0.0,
+            "middle.1.spatial_gate.output_quant": 0.0,
+            "middle.1.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.1.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.1.lite_sca.feature_quant": 0.0,
+            "middle.1.lite_sca.scale_quant": 0.0,
+            "middle.1.lite_sca.output_quant": 0.0,
+            "middle.1.spatial_project.input_quant": 0.0,
+            "middle.1.spatial_project.output_quant": 0.0,
+            "middle.1.channel_expand.input_quant": 0.0,
+            "middle.1.channel_expand.output_quant": 0.0,
+            "middle.1.channel_gate.left_quant": 0.0,
+            "middle.1.channel_gate.output_quant": 0.0,
+            "middle.1.channel_project.input_quant": 0.0,
+            "middle.1.channel_project.output_quant": 0.0,
+            "middle.2.spatial_expand.input_quant": 0.0,
+            "middle.2.spatial_expand.output_quant": 0.0,
+            "middle.2.spatial_dw.input_quant": 0.0,
+            "middle.2.spatial_dw.output_quant": 0.0,
+            "middle.2.spatial_gate.left_quant": 0.0,
+            "middle.2.spatial_gate.output_quant": 0.0,
+            "middle.2.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.2.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.2.lite_sca.feature_quant": 0.0,
+            "middle.2.lite_sca.scale_quant": 0.0,
+            "middle.2.lite_sca.output_quant": 0.0,
+            "middle.2.spatial_project.input_quant": 0.0,
+            "middle.2.spatial_project.output_quant": 0.0,
+            "middle.2.channel_expand.input_quant": 0.0,
+            "middle.2.channel_expand.output_quant": 0.0,
+            "middle.2.channel_gate.left_quant": 0.0,
+            "middle.2.channel_gate.output_quant": 0.0,
+            "middle.2.channel_project.input_quant": 0.0,
+            "middle.2.channel_project.output_quant": 0.0,
+            "middle.3.spatial_expand.input_quant": 0.0,
+            "middle.3.spatial_expand.output_quant": 0.0,
+            "middle.3.spatial_dw.input_quant": 0.0,
+            "middle.3.spatial_dw.output_quant": 0.0,
+            "middle.3.spatial_gate.left_quant": 0.0,
+            "middle.3.spatial_gate.output_quant": 0.0,
+            "middle.3.lite_sca.channel_conv.input_quant": 0.0,
+            "middle.3.lite_sca.channel_conv.output_quant": 0.0,
+            "middle.3.lite_sca.feature_quant": 0.0,
+            "middle.3.lite_sca.scale_quant": 0.0,
+            "middle.3.lite_sca.output_quant": 0.0,
+            "middle.3.spatial_project.input_quant": 0.0,
+            "middle.3.spatial_project.output_quant": 0.0,
+            "middle.3.channel_expand.input_quant": 0.0,
+            "middle.3.channel_expand.output_quant": 0.0,
+            "middle.3.channel_gate.left_quant": 0.0,
+            "middle.3.channel_gate.output_quant": 0.0,
+            "middle.3.channel_project.input_quant": 0.0,
+            "middle.3.channel_project.output_quant": 0.0,
+            "ups.0.conv.input_quant": 0.0,
+            "ups.0.conv.output_quant": 0.0,
+            "ups.1.conv.input_quant": 0.0,
+            "ups.1.conv.output_quant": 0.0,
+            "ups.2.conv.input_quant": 0.0,
+            "ups.2.conv.output_quant": 6.103515625e-05,
+            "decoders.0.0.spatial_expand.input_quant": 0.0,
+            "decoders.0.0.spatial_expand.output_quant": 0.0,
+            "decoders.0.0.spatial_dw.input_quant": 0.0,
+            "decoders.0.0.spatial_dw.output_quant": 0.0,
+            "decoders.0.0.spatial_gate.left_quant": 0.0,
+            "decoders.0.0.spatial_gate.output_quant": 0.0,
+            "decoders.0.0.spatial_project.input_quant": 0.0,
+            "decoders.0.0.spatial_project.output_quant": 0.0,
+            "decoders.0.0.channel_expand.input_quant": 0.0,
+            "decoders.0.0.channel_expand.output_quant": 0.0,
+            "decoders.0.0.channel_gate.left_quant": 0.0,
+            "decoders.0.0.channel_gate.output_quant": 0.0,
+            "decoders.0.0.channel_project.input_quant": 0.0,
+            "decoders.0.0.channel_project.output_quant": 0.0,
+            "decoders.0.1.spatial_expand.input_quant": 0.0,
+            "decoders.0.1.spatial_expand.output_quant": 0.0,
+            "decoders.0.1.spatial_dw.input_quant": 0.0,
+            "decoders.0.1.spatial_dw.output_quant": 0.0,
+            "decoders.0.1.spatial_gate.left_quant": 0.0,
+            "decoders.0.1.spatial_gate.output_quant": 0.0,
+            "decoders.0.1.spatial_project.input_quant": 0.0,
+            "decoders.0.1.spatial_project.output_quant": 0.0,
+            "decoders.0.1.channel_expand.input_quant": 0.0,
+            "decoders.0.1.channel_expand.output_quant": 0.0,
+            "decoders.0.1.channel_gate.left_quant": 0.0,
+            "decoders.0.1.channel_gate.output_quant": 0.0,
+            "decoders.0.1.channel_project.input_quant": 0.0,
+            "decoders.0.1.channel_project.output_quant": 0.0,
+            "decoders.1.0.spatial_expand.input_quant": 0.0003662109375,
+            "decoders.1.0.spatial_expand.output_quant": 0.0,
+            "decoders.1.0.spatial_dw.input_quant": 0.0,
+            "decoders.1.0.spatial_dw.output_quant": 0.0008544921875,
+            "decoders.1.0.spatial_gate.left_quant": 0.0,
+            "decoders.1.0.spatial_gate.output_quant": 0.0,
+            "decoders.1.0.spatial_project.input_quant": 0.0,
+            "decoders.1.0.spatial_project.output_quant": 0.0,
+            "decoders.1.0.channel_expand.input_quant": 0.0003662109375,
+            "decoders.1.0.channel_expand.output_quant": 0.000244140625,
+            "decoders.1.0.channel_gate.left_quant": 0.0,
+            "decoders.1.0.channel_gate.output_quant": 0.000244140625,
+            "decoders.1.0.channel_project.input_quant": 0.0,
+            "decoders.1.0.channel_project.output_quant": 0.0,
+            "decoders.1.1.spatial_expand.input_quant": 0.00048828125,
+            "decoders.1.1.spatial_expand.output_quant": 6.103515625e-05,
+            "decoders.1.1.spatial_dw.input_quant": 6.103515625e-05,
+            "decoders.1.1.spatial_dw.output_quant": 0.000732421875,
+            "decoders.1.1.spatial_gate.left_quant": 0.0,
+            "decoders.1.1.spatial_gate.output_quant": 0.0,
+            "decoders.1.1.spatial_project.input_quant": 0.0,
+            "decoders.1.1.spatial_project.output_quant": 0.0,
+            "decoders.1.1.channel_expand.input_quant": 0.00048828125,
+            "decoders.1.1.channel_expand.output_quant": 0.0,
+            "decoders.1.1.channel_gate.left_quant": 0.0,
+            "decoders.1.1.channel_gate.output_quant": 0.0003662109375,
+            "decoders.1.1.channel_project.input_quant": 0.0,
+            "decoders.1.1.channel_project.output_quant": 0.0,
+            "decoders.2.0.spatial_expand.input_quant": 0.0,
+            "decoders.2.0.spatial_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.0.spatial_dw.input_quant": 0.0,
+            "decoders.2.0.spatial_dw.output_quant": 0.0,
+            "decoders.2.0.spatial_gate.left_quant": 0.0,
+            "decoders.2.0.spatial_gate.output_quant": 0.00018310546875,
+            "decoders.2.0.spatial_project.input_quant": 0.0,
+            "decoders.2.0.spatial_project.output_quant": 0.0,
+            "decoders.2.0.channel_expand.input_quant": 0.0,
+            "decoders.2.0.channel_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.0.channel_gate.left_quant": 0.0,
+            "decoders.2.0.channel_gate.output_quant": 0.00018310546875,
+            "decoders.2.0.channel_project.input_quant": 0.0,
+            "decoders.2.0.channel_project.output_quant": 0.0,
+            "decoders.2.1.spatial_expand.input_quant": 0.0,
+            "decoders.2.1.spatial_expand.output_quant": 3.0517578125e-05,
+            "decoders.2.1.spatial_dw.input_quant": 0.0,
+            "decoders.2.1.spatial_dw.output_quant": 0.0,
+            "decoders.2.1.spatial_gate.left_quant": 0.0,
+            "decoders.2.1.spatial_gate.output_quant": 0.00091552734375,
+            "decoders.2.1.spatial_project.input_quant": 0.00091552734375,
+            "decoders.2.1.spatial_project.output_quant": 0.0,
+            "decoders.2.1.channel_expand.input_quant": 0.0,
+            "decoders.2.1.channel_expand.output_quant": 0.0,
+            "decoders.2.1.channel_gate.left_quant": 0.0,
+            "decoders.2.1.channel_gate.output_quant": 0.000244140625,
+            "decoders.2.1.channel_project.input_quant": 6.103515625e-05,
+            "decoders.2.1.channel_project.output_quant": 0.0,
+            "film_stage3.feature_quant": 0.0,
+            "film_stage3.gamma_quant": 0.0,
+            "film_stage3.beta_quant": 0.0,
+            "film_stage3.output_quant": 0.0,
+            "film_middle.feature_quant": 0.0,
+            "film_middle.gamma_quant": 0.0,
+            "film_middle.beta_quant": 0.0,
+            "film_middle.output_quant": 0.0
+          },
+          "maximum": 0.00091552734375,
+          "range_tuning_history": [
+            {
+              "iteration": 0,
+              "maximum": 0.00091552734375
+            }
+          ],
+          "passed": true
+        },
+        "reference_onnx": {
+          "profile_mode": "smoke",
+          "compile_height": 32,
+          "compile_width": 48,
+          "release_compile_height": 768,
+          "release_compile_width": 1024,
+          "raw_height": 1536,
+          "raw_width": 2048,
+          "path": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\onnx_reference\\candidate_reference_qdq.onnx",
+          "sha256": "a9465dc7ec19cfb1833a99ed5bacb45ca1fb64fe41b86dc38ff9701bdfda61ab",
+          "operators": [
+            "Add",
+            "Cast",
+            "Clip",
+            "Constant",
+            "Conv",
+            "DequantizeLinear",
+            "Gemm",
+            "GlobalAveragePool",
+            "HardSigmoid",
+            "Identity",
+            "Mul",
+            "QuantizeLinear",
+            "Relu",
+            "Resize",
+            "Slice",
+            "Unsqueeze"
+          ],
+          "operator_counts": {
+            "Add": 45,
+            "Cast": 1,
+            "Clip": 6,
+            "Constant": 282,
+            "Conv": 106,
+            "DequantizeLinear": 452,
+            "Gemm": 5,
+            "GlobalAveragePool": 8,
+            "HardSigmoid": 8,
+            "Identity": 419,
+            "Mul": 90,
+            "QuantizeLinear": 452,
+            "Relu": 2,
+            "Resize": 3,
+            "Slice": 79,
+            "Unsqueeze": 14
+          },
+          "unsupported_operators": [],
+          "forbidden_gate_operators": [],
+          "dynamic_slice_inputs": [],
+          "input_shapes": {
+            "packed_raw": [
+              1,
+              4,
+              32,
+              48
+            ],
+            "condition": [
+              1,
+              24
+            ]
+          },
+          "input_element_types": {
+            "packed_raw": 1,
+            "condition": 1
+          },
+          "output_element_types": {
+            "noise_pred": 1
+          },
+          "condition_cast_count": 1,
+          "alignment": {
+            "available": true,
+            "max_abs_error": 3.4030526876449585e-06,
+            "mean_abs_error": 3.4351273825450335e-08,
+            "reason": ""
+          },
+          "gate_export": {
+            "global_monkey_patch": false,
+            "static_gates": [
+              {
+                "name": "encoders.0.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.2.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.0.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.1.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.1.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.2.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.2.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.3.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.3.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "decoders.0.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.2.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.channel_gate",
+                "channels": 16
+              }
+            ],
+            "lite_sca": [
+              {
+                "name": "encoders.2.0.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.lite_sca",
+                "channels": 96
+              },
+              {
+                "name": "middle.1.lite_sca",
+                "channels": 96
+              },
+              {
+                "name": "middle.2.lite_sca",
+                "channels": 96
+              },
+              {
+                "name": "middle.3.lite_sca",
+                "channels": 96
+              }
+            ],
+            "legacy_replacements": []
+          },
+          "mixed_precision_boundary": false
+        },
+        "mixed_onnx": {
+          "profile_mode": "smoke",
+          "compile_height": 32,
+          "compile_width": 48,
+          "release_compile_height": 768,
+          "release_compile_width": 1024,
+          "raw_height": 1536,
+          "raw_width": 2048,
+          "path": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\onnx_mixed\\dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+          "sha256": "7eba2173a5ae641b17934c10049bf0290ae5058009451d687d16ef34e2c6e7cc",
+          "operators": [
+            "Add",
+            "Cast",
+            "Clip",
+            "Constant",
+            "Conv",
+            "DequantizeLinear",
+            "Gemm",
+            "GlobalAveragePool",
+            "HardSigmoid",
+            "Identity",
+            "Mul",
+            "QuantizeLinear",
+            "Relu",
+            "Resize",
+            "Slice",
+            "Unsqueeze"
+          ],
+          "operator_counts": {
+            "Add": 45,
+            "Cast": 3,
+            "Clip": 6,
+            "Constant": 282,
+            "Conv": 106,
+            "DequantizeLinear": 452,
+            "Gemm": 5,
+            "GlobalAveragePool": 8,
+            "HardSigmoid": 8,
+            "Identity": 464,
+            "Mul": 90,
+            "QuantizeLinear": 452,
+            "Relu": 2,
+            "Resize": 3,
+            "Slice": 79,
+            "Unsqueeze": 14
+          },
+          "unsupported_operators": [],
+          "forbidden_gate_operators": [],
+          "dynamic_slice_inputs": [],
+          "input_shapes": {
+            "packed_raw": [
+              1,
+              4,
+              32,
+              48
+            ],
+            "condition": [
+              1,
+              24
+            ]
+          },
+          "input_element_types": {
+            "packed_raw": 10,
+            "condition": 1
+          },
+          "output_element_types": {
+            "noise_pred": 10
+          },
+          "condition_cast_count": 1,
+          "alignment": {
+            "available": false,
+            "max_abs_error": null,
+            "mean_abs_error": null,
+            "reason": "CPU ONNX Runtime 不作为 FP16 Q/DQ 部署图数值证据；使用独立 FP32 Q/DQ Reference 并等待目标端"
+          },
+          "gate_export": {
+            "global_monkey_patch": false,
+            "static_gates": [
+              {
+                "name": "encoders.0.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.0.1.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "encoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "encoders.2.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.0.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.1.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.1.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.2.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.2.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.3.spatial_gate",
+                "channels": 96
+              },
+              {
+                "name": "middle.3.channel_gate",
+                "channels": 96
+              },
+              {
+                "name": "decoders.0.0.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.0.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.spatial_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.0.1.channel_gate",
+                "channels": 48
+              },
+              {
+                "name": "decoders.1.0.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.0.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.spatial_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.1.1.channel_gate",
+                "channels": 32
+              },
+              {
+                "name": "decoders.2.0.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.0.channel_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.spatial_gate",
+                "channels": 16
+              },
+              {
+                "name": "decoders.2.1.channel_gate",
+                "channels": 16
+              }
+            ],
+            "lite_sca": [
+              {
+                "name": "encoders.2.0.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.1.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.2.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "encoders.2.3.lite_sca",
+                "channels": 48
+              },
+              {
+                "name": "middle.0.lite_sca",
+                "channels": 96
+              },
+              {
+                "name": "middle.1.lite_sca",
+                "channels": 96
+              },
+              {
+                "name": "middle.2.lite_sca",
+                "channels": 96
+              },
+              {
+                "name": "middle.3.lite_sca",
+                "channels": 96
+              }
+            ],
+            "legacy_replacements": []
+          },
+          "mixed_precision_boundary": true
+        },
+        "metrics": {
+          "candidate_id": "P36H-16",
+          "raw_psnr_drop_db": 0.0,
+          "ssim_drop": 0.00031878641031812815,
+          "delta_e00_increase": 0.027649637311697006,
+          "worst_camera_iso_drop_db": 0.0,
+          "macs": 29573830144,
+          "activation_peak_bytes": 50331648,
+          "cast_count": 3,
+          "qdq_count": 904,
+          "ort_p95_ms": 8.285919949412346,
+          "parameter_count": 582276,
+          "onnx_size_bytes": 1770475,
+          "max_saturation_rate": 0.00091552734375,
+          "numerical_valid": true,
+          "graph_valid": true,
+          "mixed_precision_valid": true
+        }
+      }
+    },
+    "selection": {
+      "selected_candidate_id": "P36H-16",
+      "development_selected": false,
+      "selection_evidence": "engineering_candidate_only",
+      "architecture_version": "6.3",
+      "v6_3_architecture_frozen": true,
+      "precision_policy": "fixed_v6_3_mixed_lsqplus",
+      "lite_sca_target_pending": true,
+      "dynamic_affine_target_pending": true,
+      "target_validated": false,
+      "release_ready": false,
+      "selection_order": [
+        "hard_gates",
+        "worst_bucket_quality",
+        "quality_equivalence",
+        "macs",
+        "activation_peak",
+        "cast_qdq_count",
+        "ort_p95_proxy",
+        "parameters_onnx_size"
+      ],
+      "candidates": [
+        {
+          "candidate_id": "M112-16",
+          "raw_psnr_drop_db": 0.0,
+          "ssim_drop": 0.0003056157942418203,
+          "delta_e00_increase": 0.028258806094527245,
+          "worst_camera_iso_drop_db": 0.0,
+          "macs": 36389058048,
+          "activation_peak_bytes": 50331648,
+          "cast_count": 3,
+          "qdq_count": 904,
+          "ort_p95_ms": 6.78404001519084,
+          "parameter_count": 815348,
+          "onnx_size_bytes": 2239223,
+          "max_saturation_rate": 0.0008544921875,
+          "numerical_valid": true,
+          "graph_valid": true,
+          "mixed_precision_valid": true,
+          "hard_gate_failures": []
+        },
+        {
+          "candidate_id": "P36H-16",
+          "raw_psnr_drop_db": 0.0,
+          "ssim_drop": 0.00031878641031812815,
+          "delta_e00_increase": 0.027649637311697006,
+          "worst_camera_iso_drop_db": 0.0,
+          "macs": 29573830144,
+          "activation_peak_bytes": 50331648,
+          "cast_count": 3,
+          "qdq_count": 904,
+          "ort_p95_ms": 8.285919949412346,
+          "parameter_count": 582276,
+          "onnx_size_bytes": 1770475,
+          "max_saturation_rate": 0.00091552734375,
+          "numerical_valid": true,
+          "graph_valid": true,
+          "mixed_precision_valid": true,
+          "hard_gate_failures": []
+        },
+        {
+          "candidate_id": "S3-48-16",
+          "raw_psnr_drop_db": 0.0,
+          "ssim_drop": 0.0003208135686886271,
+          "delta_e00_increase": 0.027835864573717117,
+          "worst_camera_iso_drop_db": 0.0,
+          "macs": 32587445760,
+          "activation_peak_bytes": 50331648,
+          "cast_count": 3,
+          "qdq_count": 904,
+          "ort_p95_ms": 6.177660031244159,
+          "parameter_count": 822628,
+          "onnx_size_bytes": 2253796,
+          "max_saturation_rate": 0.0009765625,
+          "numerical_valid": true,
+          "graph_valid": true,
+          "mixed_precision_valid": true,
+          "hard_gate_failures": []
+        }
+      ],
+      "smoke_only": true,
+      "phase1_full_release_shape_executed": false,
+      "removed_executable_candidates": [
+        "M112-16",
+        "S3-48-16"
+      ],
+      "loser_retention_policy": "metrics_hash_reason_only_non_executable"
+    },
+    "winner_q2_q3": {
+      "policy": {
+        "activation_offset": true,
+        "precision_mapping": "fixed_v6_3_mixed",
+        "weight_bits": 8,
+        "activation_bits": 8,
+        "residual_add_fp16": true
+      },
+      "config": {
+        "output_dir": "artifacts\\v6_3_cpu_smoke\\winner_q2_q3",
+        "device": "cpu",
+        "q1_steps": 1,
+        "q2_steps": 1,
+        "q3_steps": 1,
+        "quant_learning_rate": 0.0001,
+        "weight_learning_rate": 1e-05,
+        "q3_learning_rate": 5e-06,
+        "weight_decay": 1e-05,
+        "gradient_clip": 1.0,
+        "seed": 20260804,
+        "checkpoint_interval": 1,
+        "resume_from": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\q1_probe\\checkpoints\\q1_step_1.pt",
+        "run_through_phase": "q3"
+      },
+      "config_hash": "187e40248a5b219dde82ce9a08018f07b39467ee235b38201f72755943d8ec61",
+      "resumed_from": "artifacts\\v6_3_cpu_smoke\\candidates\\P36H-16\\q1_probe\\checkpoints\\q1_step_1.pt",
+      "q0_quantizer_count": 312,
+      "q3_freeze_max_abs_drift": 0.0,
+      "run_through_phase": "q3",
+      "history": [
+        {
+          "phase": "q2",
+          "step": 1,
+          "loss_total": 0.19898471236228943,
+          "loss_feature_kd": 1.1277384757995605,
+          "loss_attention_kd": 0.009788710623979568,
+          "loss_temporal": 0.04184776544570923,
+          "loss_gate": 0.0,
+          "raw_psnr": 26.574517247226982,
+          "gradient_norm": 0.36881300806999207
+        },
+        {
+          "phase": "q3",
+          "step": 1,
+          "loss_total": 0.19877561926841736,
+          "loss_feature_kd": 1.1265757083892822,
+          "loss_attention_kd": 0.0097654415294528,
+          "loss_temporal": 0.041351500898599625,
+          "loss_gate": 0.0,
+          "raw_psnr": 26.573771099377264,
+          "gradient_norm": 0.36676841974258423
+        }
+      ],
+      "quantizer_count": 416,
+      "film_audit": {
+        "per_camera": {
+          "main": {
+            "gamma_mean_abs_error": 0.00011792597797466442,
+            "gamma_max_abs_error": 0.00012849003542214632,
+            "beta_mean_abs_error": 0.0001246896863449365,
+            "beta_max_abs_error": 0.00012871320359408855
+          },
+          "tele": {
+            "gamma_mean_abs_error": 8.620510925538838e-05,
+            "gamma_max_abs_error": 9.373435750603676e-05,
+            "beta_mean_abs_error": 9.09940354176797e-05,
+            "beta_max_abs_error": 9.387813042849302e-05
+          }
+        },
+        "condition_encoder_quantizers": {}
+      },
+      "full_report_local_path": "artifacts\\v6_3_cpu_smoke\\winner_q2_q3\\QAT训练与量化审计.json",
+      "limitations": [
+        "V6.3 发布策略固定为 LSQ+；本机 QAT 只验证算法链路，仍需真实 RYYB 数据复验",
+        "非零 Offset、FiLM FP16 Island 和最终 OM 必须通过目标 DDK/麒麟9000门禁"
+      ]
+    },
+    "dynamic_affine_integer": {
+      "stage3": {
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "integer": {
+          "feature": {
+            "scale": 0.001287587801925838,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "gamma": {
+            "scale": 0.007875142619013786,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "beta": {
+            "scale": 1.1413218317102292e-06,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "output": {
+            "scale": 0.0012868285411968827,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "product_scale": 1.0139937574668448e-05,
+          "int32_abs_max": 16117,
+          "int32_overflow": false
+        },
+        "dynamic_affine_target_pending": true
+      },
+      "middle": {
+        "max_abs_error": 0.0,
+        "mean_abs_error": 0.0,
+        "integer": {
+          "feature": {
+            "scale": 0.0009351777844130993,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "gamma": {
+            "scale": 0.007875134237110615,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "beta": {
+            "scale": 1.1398650485716644e-06,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "output": {
+            "scale": 0.000935669697355479,
+            "zero_point": 0,
+            "qmin": -128,
+            "qmax": 127
+          },
+          "product_scale": 7.364650587816848e-06,
+          "int32_abs_max": 16135,
+          "int32_overflow": false
+        },
+        "dynamic_affine_target_pending": true
+      }
+    },
+    "lite_sca_quantization": {
+      "lite_sca_count": 8,
+      "all_quantized": true,
+      "target_fusion_pending": true,
+      "modules": {
+        "encoders.2.0.lite_sca": {
+          "channels": 48,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "encoders.2.1.lite_sca": {
+          "channels": 48,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "encoders.2.2.lite_sca": {
+          "channels": 48,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "encoders.2.3.lite_sca": {
+          "channels": 48,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "middle.0.lite_sca": {
+          "channels": 96,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "middle.1.lite_sca": {
+          "channels": 96,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "middle.2.lite_sca": {
+          "channels": 96,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        },
+        "middle.3.lite_sca": {
+          "channels": 96,
+          "channel_conv": "QatConv2d",
+          "feature_quant": "LearnableFakeQuant",
+          "scale_quant": "LearnableFakeQuant",
+          "output_quant": "LearnableFakeQuant",
+          "int32_multiply_reference": true,
+          "target_fusion_pending": true
+        }
+      }
+    },
+    "final_onnx": {
+      "profile_mode": "smoke",
+      "compile_height": 32,
+      "compile_width": 48,
+      "release_compile_height": 768,
+      "release_compile_width": 1024,
+      "raw_height": 1536,
+      "raw_width": 2048,
+      "path": "artifacts\\v6_3_cpu_smoke\\release_v6_3\\dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+      "sha256": "dc7392b649675f8b5bd4eb09c5508fb12d1de33269b439a109907b7075660e17",
+      "operators": [
+        "Add",
+        "Cast",
+        "Clip",
+        "Constant",
+        "Conv",
+        "DequantizeLinear",
+        "Gemm",
+        "GlobalAveragePool",
+        "HardSigmoid",
+        "Identity",
+        "Mul",
+        "QuantizeLinear",
+        "Relu",
+        "Resize",
+        "Slice",
+        "Unsqueeze"
+      ],
+      "operator_counts": {
+        "Add": 45,
+        "Cast": 3,
+        "Clip": 6,
+        "Constant": 282,
+        "Conv": 106,
+        "DequantizeLinear": 452,
+        "Gemm": 5,
+        "GlobalAveragePool": 8,
+        "HardSigmoid": 8,
+        "Identity": 462,
+        "Mul": 90,
+        "QuantizeLinear": 452,
+        "Relu": 2,
+        "Resize": 3,
+        "Slice": 79,
+        "Unsqueeze": 14
+      },
+      "unsupported_operators": [],
+      "forbidden_gate_operators": [],
+      "dynamic_slice_inputs": [],
+      "input_shapes": {
+        "packed_raw": [
+          1,
+          4,
+          32,
+          48
+        ],
+        "condition": [
+          1,
+          24
+        ]
+      },
+      "input_element_types": {
+        "packed_raw": 10,
+        "condition": 1
+      },
+      "output_element_types": {
+        "noise_pred": 10
+      },
+      "condition_cast_count": 1,
+      "alignment": {
+        "available": false,
+        "max_abs_error": null,
+        "mean_abs_error": null,
+        "reason": "CPU ONNX Runtime 不作为 FP16 Q/DQ 部署图数值证据；使用独立 FP32 Q/DQ Reference 并等待目标端"
+      },
+      "gate_export": {
+        "global_monkey_patch": false,
+        "static_gates": [
+          {
+            "name": "encoders.0.0.spatial_gate",
+            "channels": 16
+          },
+          {
+            "name": "encoders.0.0.channel_gate",
+            "channels": 16
+          },
+          {
+            "name": "encoders.0.1.spatial_gate",
+            "channels": 16
+          },
+          {
+            "name": "encoders.0.1.channel_gate",
+            "channels": 16
+          },
+          {
+            "name": "encoders.1.0.spatial_gate",
+            "channels": 32
+          },
+          {
+            "name": "encoders.1.0.channel_gate",
+            "channels": 32
+          },
+          {
+            "name": "encoders.1.1.spatial_gate",
+            "channels": 32
+          },
+          {
+            "name": "encoders.1.1.channel_gate",
+            "channels": 32
+          },
+          {
+            "name": "encoders.2.0.spatial_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.0.channel_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.1.spatial_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.1.channel_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.2.spatial_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.2.channel_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.3.spatial_gate",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.3.channel_gate",
+            "channels": 48
+          },
+          {
+            "name": "middle.0.spatial_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.0.channel_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.1.spatial_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.1.channel_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.2.spatial_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.2.channel_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.3.spatial_gate",
+            "channels": 96
+          },
+          {
+            "name": "middle.3.channel_gate",
+            "channels": 96
+          },
+          {
+            "name": "decoders.0.0.spatial_gate",
+            "channels": 48
+          },
+          {
+            "name": "decoders.0.0.channel_gate",
+            "channels": 48
+          },
+          {
+            "name": "decoders.0.1.spatial_gate",
+            "channels": 48
+          },
+          {
+            "name": "decoders.0.1.channel_gate",
+            "channels": 48
+          },
+          {
+            "name": "decoders.1.0.spatial_gate",
+            "channels": 32
+          },
+          {
+            "name": "decoders.1.0.channel_gate",
+            "channels": 32
+          },
+          {
+            "name": "decoders.1.1.spatial_gate",
+            "channels": 32
+          },
+          {
+            "name": "decoders.1.1.channel_gate",
+            "channels": 32
+          },
+          {
+            "name": "decoders.2.0.spatial_gate",
+            "channels": 16
+          },
+          {
+            "name": "decoders.2.0.channel_gate",
+            "channels": 16
+          },
+          {
+            "name": "decoders.2.1.spatial_gate",
+            "channels": 16
+          },
+          {
+            "name": "decoders.2.1.channel_gate",
+            "channels": 16
+          }
+        ],
+        "lite_sca": [
+          {
+            "name": "encoders.2.0.lite_sca",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.1.lite_sca",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.2.lite_sca",
+            "channels": 48
+          },
+          {
+            "name": "encoders.2.3.lite_sca",
+            "channels": 48
+          },
+          {
+            "name": "middle.0.lite_sca",
+            "channels": 96
+          },
+          {
+            "name": "middle.1.lite_sca",
+            "channels": 96
+          },
+          {
+            "name": "middle.2.lite_sca",
+            "channels": 96
+          },
+          {
+            "name": "middle.3.lite_sca",
+            "channels": 96
+          }
+        ],
+        "legacy_replacements": []
+      },
+      "mixed_precision_boundary": true
+    },
+    "om": {
+      "available": false,
+      "release_ready": false,
+      "reason": "smoke Shape 不允许进入 ATC/OM 发布编译",
+      "om_path": "artifacts\\v6_3_cpu_smoke\\release_v6_3\\om\\dark_preview_ryyb_4x3_v6_3_int8_fp16.om",
+      "om_sha256": "",
+      "config": {
+        "onnx_path": "artifacts\\v6_3_cpu_smoke\\release_v6_3\\dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+        "output_dir": "artifacts\\v6_3_cpu_smoke\\release_v6_3\\om",
+        "soc_version": "Kirin9000_TARGET_DDK_REQUIRED",
+        "atc_executable": "atc",
+        "framework": 5,
+        "precision_mode": "must_keep_origin_dtype",
+        "profile_mode": "smoke",
+        "artifact_stem": "dark_preview_ryyb_4x3_v6_3_int8_fp16",
+        "report_filename": "atc_compile_report_v6_3.json"
+      }
+    }
+  },
+  "manifest": {
+    "manifest_version": "6.3.0-engineering",
+    "architecture_version": "6.3",
+    "v6_3_architecture_frozen": true,
+    "selected_candidate_id": "P36H-16",
+    "development_selected": false,
+    "selection_evidence": "engineering_candidate_only",
+    "lite_sca_target_pending": true,
+    "dynamic_affine_target_pending": true,
+    "target_validated": false,
+    "release_ready": false,
+    "smoke_only": true,
+    "profile_mode": "smoke",
+    "scope": "RYYB main+tele single static mixed-precision model",
+    "model_name": "Conditional MobileNAFNet Dark Preview V6.3",
+    "input": {
+      "packed_raw": {
+        "shape": [
+          1,
+          4,
+          32,
+          48
+        ],
+        "dtype": "float16"
+      },
+      "condition": {
+        "shape": [
+          1,
+          24
+        ],
+        "dtype": "float32",
+        "cast_count": 1
+      },
+      "channels": [
+        "R",
+        "Yr",
+        "Yb",
+        "B"
+      ]
+    },
+    "output": {
+      "noise_pred": {
+        "shape": [
+          1,
+          4,
+          32,
+          48
+        ],
+        "dtype": "float16"
+      }
+    },
+    "release_shape_target": [
+      1,
+      4,
+      768,
+      1024
+    ],
+    "precision_policy": "fixed_v6_3_mixed_lsqplus",
+    "artifact_layout": "single_static_ryyb_4x3_v6_3_smoke",
+    "artifacts": {
+      "atc_compile_report": {
+        "path": "om/atc_compile_report_v6_3.json",
+        "sha256": "763cc53b9f5198aa2c15196200e2c56b2a22787daaadb9e074bc99848ce9d498"
+      },
+      "bpc_profiles": {
+        "path": "bpc_profiles_ryyb.json",
+        "sha256": "f1cb9e27ab0a5629853b400fc4d9717df7ba3289e9de0f9ee09b8d2b4a55d739"
+      },
+      "buffer_contract": {
+        "path": "buffer_contract_v1.json",
+        "sha256": "59c9f28f0586bbd583c2525423b110415d7d5a239a97737f4e75234cd1e16345"
+      },
+      "buffer_contract_simulation": {
+        "path": "buffer_contract_simulation.json",
+        "sha256": "41f3243554e5465e89ead7e7d460f920303ecd42c903bee16da9f9e8d3044d6c"
+      },
+      "condition_schema": {
+        "path": "condition_schema_v2.json",
+        "sha256": "87457b84e4212c158409bccfb42f0aaa31103b2609cf3ae71989dded178c03f4"
+      },
+      "development_selection": {
+        "path": "development_selection_v6_3.json",
+        "sha256": "50211e74d7a59cf8e1b165fd75131acfc7966af3b2391a6023fce1e23d9365ea"
+      },
+      "dynamic_affine_audit": {
+        "path": "dynamic_affine_integer_audit_v6_3.json",
+        "sha256": "92f4a6a94d1e6cae53aa050d181ee5480ef963129da5ddcf95cbb1545095d444"
+      },
+      "lite_sca_audit": {
+        "path": "lite_sca_quantization_audit_v6_3.json",
+        "sha256": "d64cfa15f6ad2e2be5f9327361aa5bf0377fa632f7e2b46cb949674b368a26ca"
+      },
+      "lsc_profiles": {
+        "path": "lsc_profiles_ryyb.json",
+        "sha256": "3349c6901c81551808339e2f15ad2792b18f05069f7f1edac3e544c893cfca81"
+      },
+      "noise_profiles": {
+        "path": "noise_profiles_ryyb.json",
+        "sha256": "720d22f2b1ce27c0c415a7df4a739c4a3ff77ad1cd8e329fd5169a7ac6e90e2c"
+      },
+      "onnx": {
+        "path": "dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+        "sha256": "dc7392b649675f8b5bd4eb09c5508fb12d1de33269b439a109907b7075660e17"
+      },
+      "onnx_export_report": {
+        "path": "onnx_export_report.json",
+        "sha256": "b1ac83bc0e0401e6f303553d046020a7b91ad374affef93714a7fbf805a4410e"
+      },
+      "quant_policy": {
+        "path": "quant_policy_v6_3_mixed.json",
+        "sha256": "a868d45588abcd160d3f5ddf504d5537cab5268dd6cacfc6d89858987ee283fb"
+      },
+      "raw_domain_profile": {
+        "path": "raw_domain_profile_v6_3.json",
+        "sha256": "16ef8a4a71e51c3b7e83b836543402a420fcbeb2c543c7098656b9c3937c5f83"
+      },
+      "reference_isp_profile": {
+        "path": "reference_isp_profile.json",
+        "sha256": "132b42d5f2f7e9d6dda629b66d1040f56856428943958e4e9a77f7c227f587d8"
+      },
+      "selection_report": {
+        "path": "selection_report_v6_3.md",
+        "sha256": "41a03cb6622a1d5d1def52326e6efce19d86487a1eea6f1379a99aecf23aba68"
+      },
+      "sensor_profiles": {
+        "path": "sensor_profiles_ryyb.json",
+        "sha256": "6d8e914812878d29e0a22a5dab6f635ea76592bd0060d0c96b3b1bfa866eccc0"
+      },
+      "topology": {
+        "path": "topology_v6_3.json",
+        "sha256": "df2d01d6f4ffc269eb888898251bc866b0e24cde80ba6c09a8576ccc1478f9c0"
+      },
+      "unpack_profiles": {
+        "path": "unpack_profiles_ryyb.json",
+        "sha256": "4b7f23e661416e9c5c7292e3d4e996e51b7b0c3e8b39736f7f024efb62d4226f"
+      },
+      "weights": {
+        "path": "model_v6_3_mixed_qat.safetensors",
+        "sha256": "82f8b8a2439bd5a899a81eb1db06f8b29fcd0d7f5f8500755304c8d5a1706b49"
+      }
+    },
+    "unpack_profile_hash": "4b7f23e661416e9c5c7292e3d4e996e51b7b0c3e8b39736f7f024efb62d4226f",
+    "bpc_profile_hash": "f1cb9e27ab0a5629853b400fc4d9717df7ba3289e9de0f9ee09b8d2b4a55d739",
+    "lsc_profile_hash": "3349c6901c81551808339e2f15ad2792b18f05069f7f1edac3e544c893cfca81",
+    "buffer_contract_version": "v1",
+    "om": {
+      "available": false,
+      "path": "om/dark_preview_ryyb_4x3_v6_3_int8_fp16.om",
+      "sha256": ""
+    },
+    "latency_budget_ms": {
+      "p50": 6.0,
+      "p95": 8.0,
+      "p99": 9.0,
+      "hard_timeout": 10.0
+    },
+    "buffer_contract": {
+      "extra_cpu_memcpy_bytes_per_frame": 0,
+      "fd_import": "stream_init_once",
+      "per_frame_map_unmap": false,
+      "fence_sync_optimization_target_ms": 0.2
+    },
+    "mandatory_target_validation": [
+      "真实主摄/长焦RYYB完整训练、盲测及分桶画质",
+      "BPC状态、Profile与Hash准入通过",
+      "目标DDK Lite-SCA无CPU/GPU或未批准FP16回退",
+      "目标DDK Dynamic Affine无FP16回退且dynamic_affine_target_pending=false",
+      "麒麟9000 100% NPU且CPU/GPU回退为0",
+      "AI节点6/8/9/10ms和整条Photo Preview 30fps",
+      "DMA-BUF/Fence/Cache/0-byte CPU memcpy",
+      "10000帧、10/30分钟热稳态、功耗、内存及Camera切换"
+    ]
+  },
+  "limitations": [
+    "SIDD smoke_only 只能证明工程链路与相对选优流程",
+    "没有商用 ATC/麒麟9000，Dynamic Affine Fusion 与 100% NPU 未验证",
+    "Lite-SCA 目标算子融合、DDR访问和功耗未验证",
+    "0.2ms Fence同步、8ms P95、功耗与热稳态未验证"
+  ],
+  "removed_legacy_candidate_outputs": []
+}

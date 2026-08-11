@@ -1,0 +1,48 @@
+{
+  "model": "Conditional MobileNAFNet Dark Preview V6.3",
+  "architecture_version": "6.3",
+  "image_channels": 4,
+  "base_width": 16,
+  "encoder_blocks": [
+    2,
+    2,
+    4
+  ],
+  "middle_blocks": 4,
+  "decoder_blocks": [
+    2,
+    2,
+    2
+  ],
+  "feature_channels": [
+    16,
+    32,
+    48,
+    96
+  ],
+  "condition_dim": 24,
+  "film_injection": [
+    "encoder_stage_2",
+    "encoder_stage_3",
+    "middle"
+  ],
+  "lite_sca_stages": [
+    "encoder_stage_3",
+    "middle"
+  ],
+  "lite_sca_block_count": 8,
+  "layer_norm": false,
+  "upsample": "nearest_resize_plus_conv",
+  "film_precision": {
+    "encoder_stage_2": "fp16",
+    "encoder_stage_3": "int8_dynamic_affine",
+    "middle": "int8_dynamic_affine"
+  },
+  "condition_cast": "single_fp32_to_model_dtype",
+  "output_semantics": "noise_pred",
+  "strength_policy": "inside_graph_output_scale",
+  "selected_candidate_id": "P36H-16",
+  "weights_file": "model_v6_3_mixed_qat.safetensors",
+  "weights_sha256": "82f8b8a2439bd5a899a81eb1db06f8b29fcd0d7f5f8500755304c8d5a1706b49",
+  "quantized_wrapper": "fixed_v6_3_mixed_lsqplus"
+}

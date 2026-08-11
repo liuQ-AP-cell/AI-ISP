@@ -1,4 +1,4 @@
-"""V6.1 单一 RYYB 4:3 混合精度 ONNX 导出、图审计与数值对齐。"""
+"""V6.3 单一 RYYB 4:3 混合精度 ONNX 导出、图审计与数值对齐。"""
 
 from __future__ import annotations
 
@@ -15,14 +15,16 @@ import onnxruntime
 import torch
 from torch import nn
 
+from ai_isp.models.mobile_nafnet import LiteSCA, MobileNAFNetW16
 from ai_isp.models.static_simple_gate import StaticSimpleGate
 from ai_isp.runtime.profiles import FIXED_RYYB_PROFILE
 
 
 ALLOWED_ONNX_OPS = {
-    "Add", "Cast", "Clip", "Concat", "Constant", "Conv", "DequantizeLinear",
+    "Add", "AveragePool", "Cast", "Clip", "Concat", "Constant", "Conv", "DequantizeLinear",
     "Expand", "Gather", "Gemm", "Identity", "MatMul", "Mul", "QuantizeLinear",
-    "Relu", "Reshape", "Resize", "Shape", "Slice", "Tanh", "Transpose", "Unsqueeze",
+    "GlobalAveragePool", "HardSigmoid", "ReduceMean", "Relu", "Reshape", "Resize", "Shape",
+    "Slice", "Transpose", "Unsqueeze",
 }
 FORBIDDEN_DYNAMIC_GATE_OPS = {"Split", "SplitToSequence"}
 SMOKE_SHAPE = (32, 48)
@@ -88,6 +90,7 @@ def prepare_export_model(
         deploy, replacements = copy.deepcopy(model), []
     deploy = deploy.eval().cpu()
     gates = []
+    lite_sca = []
     for name, module in deploy.named_modules():
         if isinstance(module, StaticSimpleGate):
             if module.channels <= 0 or module.channels % 16:
@@ -95,9 +98,28 @@ def prepare_export_model(
             gates.append({"name": name, "channels": module.channels})
         elif module.__class__.__name__ == "SimpleGate":
             raise ValueError(f"检测到遗留动态 SimpleGate {name}；必须在模型副本上受控转换")
+        if isinstance(module, LiteSCA):
+            channel_conv = getattr(module.channel_conv, "conv", module.channel_conv)
+            if (
+                module.channels <= 0
+                or module.channels % 16
+                or channel_conv.in_channels != module.channels
+                or channel_conv.out_channels != module.channels
+            ):
+                raise ValueError(f"Lite-SCA {name} 未保持 C×C 16 对齐拓扑")
+            lite_sca.append({"name": name, "channels": module.channels})
     if not gates:
         raise ValueError("部署模型没有 StaticSimpleGate，疑似导出了错误拓扑")
-    return deploy, {"global_monkey_patch": False, "static_gates": gates, "legacy_replacements": replacements}
+    if isinstance(deploy, MobileNAFNetW16) and len(lite_sca) != 8:
+        raise ValueError(f"V6.3 部署模型必须恰好包含8个 Lite-SCA，收到 {len(lite_sca)}")
+    if lite_sca and not all(item["name"].startswith(("encoders.2.", "middle.")) for item in lite_sca):
+        raise ValueError("Lite-SCA 只能位于 Encoder Stage3 和 Middle")
+    return deploy, {
+        "global_monkey_patch": False,
+        "static_gates": gates,
+        "lite_sca": lite_sca,
+        "legacy_replacements": replacements,
+    }
 
 
 def inspect_onnx(path: str | Path) -> dict[str, object]:
@@ -212,6 +234,12 @@ def _export_one(
         raise ValueError(f"ONNX 出现非白名单算子: {audit['unsupported_operators']}")
     if audit["forbidden_gate_operators"] or audit["dynamic_slice_inputs"]:
         raise ValueError("ONNX 含动态 Gate/Slice，禁止进入 ATC")
+    expected_lite_sca = len(gate_report["lite_sca"])
+    if expected_lite_sca and (
+        audit["operator_counts"].get("GlobalAveragePool", 0) != expected_lite_sca
+        or audit["operator_counts"].get("HardSigmoid", 0) != expected_lite_sca
+    ):
+        raise ValueError("ONNX Lite-SCA GAP/HardSigmoid 数量与冻结拓扑不一致")
     if mixed_precision_boundary and audit["condition_cast_count"] != 1:
         raise ValueError(f"Condition FP32→FP16 Cast 必须恰好一次: {audit['condition_cast_count']}")
     if mixed_precision_boundary:
@@ -269,6 +297,6 @@ def export_fixed_model(
 
 
 def export_static_profiles(model: nn.Module, output_dir: str | Path, profile_mode: str = "smoke"):
-    """V3 名称兼容层；行为已经冻结为 V4 单 Shape。"""
+    """导出 V6.3 冻结的单一静态 Shape。"""
 
     return export_fixed_model(model, output_dir, profile_mode)

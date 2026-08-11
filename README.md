@@ -1,65 +1,51 @@
-# AI-ISP：麒麟 9000 暗光预览 AI RAW Denoise V6.1
+# AI-ISP：麒麟 9000 暗光预览 AI RAW Denoise V6.3
 
-本仓库实现面向麒麟 9000 的 RYYB 主摄/长焦共享 AI RAW 降噪工程。V6.1 已完成数据准入、Teacher/Student、KD 与时序训练、三个 16 通道剪枝候选、固定 LSQ+ 混合精度 QAT、唯一方案选优、Q/DQ ONNX、DMA-BUF Runtime 契约和 Manifest 的 CPU 工程闭环。
+本仓库的 `main` 分支只维护 V6.3：面向华为 Mate40 Pro / Kirin 9000、RYYB 主摄与长焦共享的 RAW 域暗光预览降噪工程。旧版源码、文档与验证制品冻结在 `v6.1` 分支。
 
-本次模拟选择 `P36-16=[16,32,48,96]`。当前状态固定为：
+V6.3 冻结 `Conditional MobileNAFNet-W16 + Lite-SCA + Mixed Precision LSQ+ QAT`，公共接口为：
 
-```text
-development_selected=true
-dynamic_affine_target_pending=true
-target_validated=false
-release_ready=false
-```
-
-## 冻结接口
-
-|项目|定义|
-|---|---|
-|AI Camera|RYYB `main`、RYYB `tele`|
-|Bypass Camera|RGGB `ultrawide`，传统 ISP NR|
-|RAW Domain|Linear Post-BLC/LSC、Pre-Digital-Gain|
-|模型输入|`packed_raw[1,4,768,1024] FP16`、`condition[1,24] FP32`|
-|语义通道|`[R,Yr,Yb,B]`|
-|模型输出|`noise_pred[1,4,768,1024] FP16`|
-|后处理|NPU/ISP Vector `Subtract/Clamp → Semantic Unpack`|
-|剪枝候选|P10-16、P18-16、P36-16；模拟后只保留 P36-16|
-|量化|固定 FP16+INT8 Mixed Precision LSQ+|
-|AI 节点预算|P50≤6ms、P95≤8ms、P99≤9ms、10ms硬超时（待真机）|
-
-Unpack 必须根据 Sensor Profile 恢复二维物理 RYYB CFA，禁止按 Camera 名猜相位。Formatter 禁止二次减 Black Level。生产路径禁止逐像素 CPU 后处理、额外 CPU memcpy 和 CPU/GPU AI 回退。
+- `packed_raw`: `FP16[1,4,768,1024]`，语义通道 `[R,Yr,Yb,B]`；
+- `condition`: `FP32[1,24]`，图内只允许一次 FP32→FP16 Cast；
+- `noise_pred`: `FP16[1,4,768,1024]`；
+- Full Tensor Single Pass、Static Shape、禁止 Tile/Stitch；
+- Pipeline：`BLC→BPC→LSC→准入→Semantic Pack→AI→Subtract/Clamp→Unpack→Digital Gain→后级 ISP`。
 
 ## 当前状态
 
-- 三个候选均完成剪枝恢复、Phase1、Q0/Q1 探针；P36-16 按冻结顺序获胜并继续 Q2/Q3。
-- Q0 使用 FP32 Observer、跨帧 Reservoir 和 Main/Tele 平衡校准；Q1 后逐层饱和率门槛保持 `<0.1%`。
-- SimpleGate 使用逐元素乘法，Dynamic Affine 完成 INT8/INT32 数学参考审计。
-- 混合 ONNX 公共输入/输出为 FP16，Condition 保持 FP32且图内只 Cast 一次。
-- Python 全量测试和 V6.1 CPU 全阶段流水线通过。
-- C++17 Runtime 已用 MSVC 19.42 编译运行，覆盖四种 RYYB 相位、Stride、DMA-BUF/Fence 和失败闭锁。
-- 本机无商用 ATC/DDK 和麒麟 9000，故不生成伪 OM，不宣称目标性能。
+|项目|状态|
+|-|-|
+|V6.3 Dense 拓扑|已冻结：`[16,32,64,128]`、Encoder `[2,2,4]`、Middle `4`、Decoder `[2,2,2]`|
+|Dense 参数量|实测 `947,300`，满足设计门槛 `≤1M`|
+|Lite-SCA|Stage3 四个 Block + Middle 四个 Block，共 8 个|
+|CPU 工程闭环|已完成 Teacher→Student→KD/Temporal→候选恢复→Q0/Q1→Q2/Q3→ONNX→Manifest 冒烟|
+|CPU 冒烟候选|本轮工程排序首位为 `P36H-16=[16,32,48,96]`；`development_selected=false`|
+|真实 RYYB 画质选优|待 Main/Tele 各 5000 组真实 RAW|
+|Kirin 9000 / ATC / OM|待目标 DDK 与真机；当前 Manifest 强制 `release_ready=false`|
 
-## 快速开始
+性能统一作为目标端门槛：AI P50≤6 ms、P95≤8 ms、P99≤9 ms、10 ms 硬超时，整链 `<33 ms`。任何 PC 结果都不得写成真机性能、功耗或 30 fps 结论。
+
+## 快速验证
 
 ```powershell
-# 全部 Python 测试
+cd "D:\chatgpt\AI ISP\AI-ISP"
 .\.venv\Scripts\python.exe -m pytest -q
-
-# V6.1 无 GPU 完整阶段冒烟
-.\.venv\Scripts\python.exe -m ai_isp.pipeline_v6 `
-  --config configs\train\v6_1_cpu_全流程.yaml
-
-# 真实 RYYB 量产配置；需先准备 Manifest、GPU、目标 DDK 和设备
-.\.venv\Scripts\python.exe -m ai_isp.pipeline_v6 `
-  --config configs\train\v6_1_量产训练.yaml
+.\.venv\Scripts\python.exe -m ai_isp.pipeline_v6_3 --config configs\train\v6_3_cpu_全流程.yaml
 ```
 
-## 主要入口
+量产配置入口：
 
-- [V18.0 量产设计基线](./AI%20ISP量产设计基线%20V18.0.md)
-- [V17.0 量产设计基线](./AI%20ISP量产设计基线%20V17.0.md)
-- [V6.1 详细开发设计](./AI%20ISP%20暗光拍照预览%20RAW%20降噪详细开发设计%20V6.1.md)
-- [V6.1 项目开发指导与述职学习文件](./AI%20ISP%20V6.1%20项目开发指导与述职学习文件.md)
-- [V6.0 设计基线](./AI%20ISP%20暗光拍照预览%20RAW%20降噪详细开发设计%20V6.0.md)
-- [V6.1 CPU 全阶段验证报告](./docs/V6.1%20CPU全阶段验证报告.md)
+```powershell
+.\.venv\Scripts\python.exe -m ai_isp.pipeline_v6_3 --config configs\train\v6_3_量产训练.yaml
+```
+
+量产配置不会绕过真实数据、全尺寸 QAT、ATC、100% NPU 落点、零拷贝、10,000 帧和热稳态门禁。
+
+## 主要资料
+
+- [V6.3 详细开发设计](./AI%20ISP%20暗光拍照预览%20RAW%20降噪详细开发设计%20V6.3.md)
+- [V6.3 开发过程记录](./docs/V6.3开发过程记录.md)
+- [V6.3 CPU 全阶段验证报告](./docs/V6.3%20CPU全阶段验证报告.md)
+- [V6.3 项目开发指导与学习文件](./AI%20ISP%20V6.3%20项目开发指导与学习文件.md)
 - [SIDD 数据集数据卡](./docs/SIDD数据集数据卡.md)
-本地工程制品位于 `artifacts/v6_1_cpu_smoke/`。大体积 ONNX、Safetensors 与 Checkpoint 默认不提交普通 Git；代码、配置、测试、Markdown、JSON 报告和 Hash Manifest 同步到代码仓。文档中的目标端画质、性能、功耗和内存数值均是准入门槛，不是当前电脑或麒麟 9000 的已验证结论。
+
+小型 JSON/Markdown 审计报告可纳入 Git；ONNX、OM、训练 Checkpoint 与 Safetensors 默认忽略。发布时必须使用同一轮导出的权重、Topology、Quant Policy、ONNX、OM 与证据报告，并由 Manifest 的 SHA-256 绑定。

@@ -8,7 +8,7 @@
 
 namespace ai_isp {
 
-// V6.1 fail-closed contract: every failure returns the original RAW or hands
+// V6.3 fail-closed contract: every failure returns the original RAW or hands
 // control back to the conventional ISP NR path.
 enum class Status {
   kOk,
@@ -33,7 +33,10 @@ enum class Status {
 
 enum class CameraId { kMain, kTele, kUltrawide, kOther };
 enum class RyybCfaPhase { kRyyb, kByyr, kYryb, kYbyr };
-enum class RawDomainState { kLinearPostBlcLscPreDgain, kUnknown };
+enum class RawDomainState {
+  kLinearPostBlcBpcLscPreDgain,
+  kUnknown,
+};
 
 struct Profile {
   std::string_view id;
@@ -61,8 +64,10 @@ struct RyybFrameDescriptor {
   std::array<float, 4> white_level{};
   RawDomainState raw_domain_state = RawDomainState::kUnknown;
   bool blc_applied = false;
+  bool bpc_applied = false;
   bool lsc_applied = false;
   std::string_view raw_domain_profile_hash;
+  std::string_view bpc_profile_hash;
   std::string_view lsc_profile_hash;
   std::string_view unpack_profile_hash;
   std::string_view buffer_contract_version;
@@ -83,6 +88,8 @@ struct AdmissionPolicy {
   std::string_view model_hash;
   std::string_view quant_policy_hash;
   std::string_view raw_domain_profile_hash;
+  std::string_view main_bpc_profile_hash;
+  std::string_view tele_bpc_profile_hash;
   std::string_view main_lsc_profile_hash;
   std::string_view tele_lsc_profile_hash;
   std::string_view main_unpack_profile_hash;

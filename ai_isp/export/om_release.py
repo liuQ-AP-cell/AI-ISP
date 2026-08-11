@@ -1,4 +1,4 @@
-"""单一 RYYB OM 编译适配、失败闭锁与 V4/V6.1 发布清单。"""
+"""V6.3 单一 RYYB OM 编译适配、失败闭锁与发布清单。"""
 
 from __future__ import annotations
 
@@ -27,6 +27,8 @@ class OmCompileConfig:
     framework: int = 5
     precision_mode: str = "must_keep_origin_dtype"
     profile_mode: str = "release"
+    artifact_stem: str = "dark_preview_ryyb_4x3_v6_3_int8_fp16"
+    report_filename: str = "atc_compile_report_v6_3.json"
 
 
 def compile_single_om(config: OmCompileConfig) -> dict[str, object]:
@@ -38,8 +40,8 @@ def compile_single_om(config: OmCompileConfig) -> dict[str, object]:
     executable = shutil.which(config.atc_executable)
     output_dir = Path(config.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    report_path = output_dir / "OM编译报告.json"
-    prefix = output_dir / "dark_preview_ryyb_4x3_mixed_int8_fp16"
+    report_path = output_dir / config.report_filename
+    prefix = output_dir / config.artifact_stem
     om_path = prefix.with_suffix(".om")
     if config.profile_mode != "release":
         report = {
@@ -88,70 +90,17 @@ def compile_single_om(config: OmCompileConfig) -> dict[str, object]:
     return report
 
 
-def build_v4_engineering_manifest(
-    path: str | Path,
-    weights_path: str | Path,
-    topology_path: str | Path,
-    onnx_path: str | Path,
-    quant_policy_path: str | Path,
-    om_path: str | Path | None = None,
-    condition_schema_path: str | Path = "configs/release/condition_schema_v2.json",
-    sensor_profiles_path: str | Path = "configs/release/sensor_profiles_ryyb.json",
-) -> dict[str, object]:
-    """生成单 ONNX/单 OM 清单；工程环境永远不会自行宣称 release_ready。"""
-
-    weights_path, topology_path, onnx_path, quant_policy_path, condition_schema_path, sensor_profiles_path = map(
-        Path,
-        (weights_path, topology_path, onnx_path, quant_policy_path, condition_schema_path, sensor_profiles_path),
-    )
-    for required in (
-        weights_path, topology_path, onnx_path, quant_policy_path, condition_schema_path, sensor_profiles_path,
-    ):
-        if not required.exists():
-            raise FileNotFoundError(required)
-    om = Path(om_path) if om_path else None
-    manifest = {
-        "manifest_version": "4.0.0-engineering",
-        "release_ready": False,
-        "scope": "RYYB main+tele single static model",
-        "model_name": "Conditional MobileNAFNet Dark Preview V4",
-        "input": {"packed_raw": [1, 4, 768, 1024], "condition": [1, 24], "channels": ["R", "Yr", "Yb", "B"]},
-        "allowed_cameras": ["main", "tele"],
-        "bypass_cameras": ["ultrawide"],
-        "artifact_layout": "single_static_ryyb_4x3",
-        "weights": {"path": str(weights_path), "sha256": sha256_file(weights_path)},
-        "topology": {"path": str(topology_path), "sha256": sha256_file(topology_path)},
-        "onnx": {"path": str(onnx_path), "sha256": sha256_file(onnx_path)},
-        "quant_policy": {"path": str(quant_policy_path), "sha256": sha256_file(quant_policy_path)},
-        "condition_schema": {"path": str(condition_schema_path), "sha256": sha256_file(condition_schema_path)},
-        "sensor_profiles": {"path": str(sensor_profiles_path), "sha256": sha256_file(sensor_profiles_path)},
-        "om": {
-            "available": bool(om and om.exists()),
-            "path": str(om) if om else "artifacts/release/dark_preview_ryyb_4x3_int8.om",
-            "sha256": sha256_file(om) if om and om.exists() else "",
-        },
-        "latency_budget_ms": {"p50": 6.0, "p95": 8.0, "p99": 9.0, "hard_timeout": 10.0},
-        "mandatory_target_validation": [
-            "真实主摄/长焦RYYB完整训练、盲测及分桶画质",
-            "目标DDK Q/DQ适配、ATC和逐层Quant Policy审计",
-            "麒麟9000 100% NPU且CPU/GPU回退为0",
-            "AI节点6/8/9/10ms和整条4K30 Pipeline",
-            "10000帧、10/30分钟热稳态、功耗、内存及Camera切换",
-        ],
-    }
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return manifest
+V6_3_CANDIDATE_IDS = {"M112-16", "S3-48-16", "P36H-16"}
 
 
-V6_1_REQUIRED_ARTIFACTS = {
+V6_3_REQUIRED_ARTIFACTS = {
     "weights",
     "topology",
     "condition_schema",
     "sensor_profiles",
     "unpack_profiles",
     "raw_domain_profile",
+    "bpc_profiles",
     "lsc_profiles",
     "reference_isp_profile",
     "noise_profiles",
@@ -160,10 +109,15 @@ V6_1_REQUIRED_ARTIFACTS = {
     "onnx",
     "development_selection",
     "selection_report",
+    "lite_sca_audit",
+    "dynamic_affine_audit",
+    "onnx_export_report",
+    "buffer_contract_simulation",
+    "atc_compile_report",
 }
 
 
-def build_v6_1_engineering_manifest(
+def build_v6_3_engineering_manifest(
     path: str | Path,
     artifacts: dict[str, str | Path],
     selected_candidate_id: str,
@@ -172,24 +126,24 @@ def build_v6_1_engineering_manifest(
     compile_height: int = 768,
     compile_width: int = 1024,
 ) -> dict[str, object]:
-    """生成 V6.1 唯一混合精度工程清单，缺真机证据时强制失败闭锁。"""
+    """生成 V6.3 唯一混合精度工程清单，缺真机证据时强制失败闭锁。"""
 
-    if selected_candidate_id not in ("P10-16", "P18-16", "P36-16"):
-        raise ValueError("V6.1 selected_candidate_id 非法")
+    if selected_candidate_id not in V6_3_CANDIDATE_IDS:
+        raise ValueError("V6.3 selected_candidate_id 非法")
     if profile_mode not in ("smoke", "release"):
         raise ValueError("profile_mode 只允许 smoke/release")
     if compile_height <= 0 or compile_width <= 0:
         raise ValueError("compile Shape 必须为正数")
-    missing = sorted(V6_1_REQUIRED_ARTIFACTS - set(artifacts))
-    extra = sorted(set(artifacts) - V6_1_REQUIRED_ARTIFACTS)
+    missing = sorted(V6_3_REQUIRED_ARTIFACTS - set(artifacts))
+    extra = sorted(set(artifacts) - V6_3_REQUIRED_ARTIFACTS)
     if missing or extra:
-        raise ValueError(f"V6.1 制品键不完整: missing={missing}, extra={extra}")
+        raise ValueError(f"V6.3 制品键不完整: missing={missing}, extra={extra}")
     resolved = {name: Path(value) for name, value in artifacts.items()}
     for name, artifact in resolved.items():
         if not artifact.is_file():
-            raise FileNotFoundError(f"V6.1 制品不存在 {name}: {artifact}")
-    if resolved["weights"].name != "model_mixed_qat.safetensors":
-        raise ValueError("V6.1 最终权重必须命名为 model_mixed_qat.safetensors")
+            raise FileNotFoundError(f"V6.3 制品不存在 {name}: {artifact}")
+    if resolved["weights"].name != "model_v6_3_mixed_qat.safetensors":
+        raise ValueError("V6.3 最终权重必须命名为 model_v6_3_mixed_qat.safetensors")
     manifest_path = Path(path)
     om = Path(om_path) if om_path else None
 
@@ -199,16 +153,20 @@ def build_v6_1_engineering_manifest(
         except ValueError:
             return str(artifact)
     manifest = {
-        "manifest_version": "6.1.0-engineering",
+        "manifest_version": "6.3.0-engineering",
+        "architecture_version": "6.3",
+        "v6_3_architecture_frozen": True,
         "selected_candidate_id": selected_candidate_id,
-        "development_selected": True,
+        "development_selected": False,
+        "selection_evidence": "engineering_candidate_only",
+        "lite_sca_target_pending": True,
         "dynamic_affine_target_pending": True,
         "target_validated": False,
         "release_ready": False,
         "smoke_only": profile_mode == "smoke",
         "profile_mode": profile_mode,
         "scope": "RYYB main+tele single static mixed-precision model",
-        "model_name": "Conditional MobileNAFNet Dark Preview V6.1",
+        "model_name": "Conditional MobileNAFNet Dark Preview V6.3",
         "input": {
             "packed_raw": {"shape": [1, 4, compile_height, compile_width], "dtype": "float16"},
             "condition": {"shape": [1, 24], "dtype": "float32", "cast_count": 1},
@@ -216,22 +174,23 @@ def build_v6_1_engineering_manifest(
         },
         "output": {"noise_pred": {"shape": [1, 4, compile_height, compile_width], "dtype": "float16"}},
         "release_shape_target": [1, 4, 768, 1024],
-        "precision_policy": "fixed_v6_mixed_lsqplus",
+        "precision_policy": "fixed_v6_3_mixed_lsqplus",
         "artifact_layout": (
-            "single_static_ryyb_4x3_v6_1_smoke"
+            "single_static_ryyb_4x3_v6_3_smoke"
             if profile_mode == "smoke"
-            else "single_static_ryyb_4x3_v6_1"
+            else "single_static_ryyb_4x3_v6_3"
         ),
         "artifacts": {
             name: {"path": portable_path(artifact), "sha256": sha256_file(artifact)}
             for name, artifact in sorted(resolved.items())
         },
         "unpack_profile_hash": sha256_file(resolved["unpack_profiles"]),
+        "bpc_profile_hash": sha256_file(resolved["bpc_profiles"]),
         "lsc_profile_hash": sha256_file(resolved["lsc_profiles"]),
         "buffer_contract_version": "v1",
         "om": {
             "available": bool(om and om.is_file()),
-            "path": portable_path(om) if om else "om/dark_preview_ryyb_4x3_mixed_int8_fp16.om",
+            "path": portable_path(om) if om else "om/dark_preview_ryyb_4x3_v6_3_int8_fp16.om",
             "sha256": sha256_file(om) if om and om.is_file() else "",
         },
         "latency_budget_ms": {"p50": 6.0, "p95": 8.0, "p99": 9.0, "hard_timeout": 10.0},
@@ -243,6 +202,8 @@ def build_v6_1_engineering_manifest(
         },
         "mandatory_target_validation": [
             "真实主摄/长焦RYYB完整训练、盲测及分桶画质",
+            "BPC状态、Profile与Hash准入通过",
+            "目标DDK Lite-SCA无CPU/GPU或未批准FP16回退",
             "目标DDK Dynamic Affine无FP16回退且dynamic_affine_target_pending=false",
             "麒麟9000 100% NPU且CPU/GPU回退为0",
             "AI节点6/8/9/10ms和整条Photo Preview 30fps",
@@ -255,11 +216,13 @@ def build_v6_1_engineering_manifest(
     return manifest
 
 
-def promote_v6_1_manifest(manifest: dict[str, object], target_evidence: dict[str, bool]) -> dict[str, object]:
+def promote_v6_3_manifest(manifest: dict[str, object], target_evidence: dict[str, bool]) -> dict[str, object]:
     """只有全部目标端证据为真时才允许生成 release_ready 清单副本。"""
 
     required = {
         "real_ryyb_quality",
+        "bpc_contract",
+        "lite_sca_no_fallback",
         "dynamic_affine_no_fp16_fallback",
         "npu_coverage_100_percent",
         "latency_6_8_9_10ms",
@@ -275,6 +238,7 @@ def promote_v6_1_manifest(manifest: dict[str, object], target_evidence: dict[str
     if failed:
         raise RuntimeError(f"目标端发布门禁未通过: {failed}")
     promoted = json.loads(json.dumps(manifest))
+    promoted["lite_sca_target_pending"] = False
     promoted["dynamic_affine_target_pending"] = False
     promoted["target_validated"] = True
     promoted["release_ready"] = True

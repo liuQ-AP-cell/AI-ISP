@@ -1,0 +1,79 @@
+{
+  "lite_sca_count": 8,
+  "all_quantized": true,
+  "target_fusion_pending": true,
+  "modules": {
+    "encoders.2.0.lite_sca": {
+      "channels": 48,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "encoders.2.1.lite_sca": {
+      "channels": 48,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "encoders.2.2.lite_sca": {
+      "channels": 48,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "encoders.2.3.lite_sca": {
+      "channels": 48,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "middle.0.lite_sca": {
+      "channels": 96,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "middle.1.lite_sca": {
+      "channels": 96,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "middle.2.lite_sca": {
+      "channels": 96,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    },
+    "middle.3.lite_sca": {
+      "channels": 96,
+      "channel_conv": "QatConv2d",
+      "feature_quant": "LearnableFakeQuant",
+      "scale_quant": "LearnableFakeQuant",
+      "output_quant": "LearnableFakeQuant",
+      "int32_multiply_reference": true,
+      "target_fusion_pending": true
+    }
+  }
+}

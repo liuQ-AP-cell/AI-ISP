@@ -34,19 +34,27 @@ def test_condition_and_profile_config_match_code() -> None:
 
 
 def test_engineering_manifest_is_safe_and_hashes_local_artifacts() -> None:
-    manifest = json.loads(Path("artifacts/release/model_manifest.json").read_text(encoding="utf-8"))
+    root = Path("artifacts/v6_3_cpu_smoke/release_v6_3")
+    manifest = json.loads((root / "model_manifest_v6_3.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == "6.3.0-engineering"
+    assert manifest["v6_3_architecture_frozen"] is True
+    assert manifest["development_selected"] is False
+    assert manifest["target_validated"] is False
     assert manifest["release_ready"] is False
     assert manifest["om"]["available"] is False
-    assert manifest["artifact_layout"] == "single_static_ryyb_4x3"
-    for key in ("condition_schema", "sensor_profiles"):
-        item = manifest[key]
-        assert _sha256(Path(item["path"])) == item["sha256"]
-    quant = manifest["quantization"]
-    assert _sha256(Path(quant["policy"])) == quant["policy_sha256"]
-    weights = Path(manifest["weights"]["path"])
-    if weights.exists():
-        assert _sha256(weights) == manifest["weights"]["sha256"]
-    item = manifest["onnx"]
-    path = Path(item["path"])
-    if path.exists():
+    assert manifest["artifact_layout"] == "single_static_ryyb_4x3_v6_3_smoke"
+    assert manifest["input"]["condition"]["cast_count"] == 1
+    required_tracked = {
+        "condition_schema", "sensor_profiles", "bpc_profiles", "raw_domain_profile",
+        "quant_policy", "topology", "development_selection", "lite_sca_audit",
+        "dynamic_affine_audit", "onnx_export_report", "atc_compile_report",
+    }
+    for key in required_tracked:
+        item = manifest["artifacts"][key]
+        path = root / item["path"]
+        assert path.is_file(), key
         assert _sha256(path) == item["sha256"]
+    for item in manifest["artifacts"].values():
+        path = root / item["path"]
+        if path.is_file():
+            assert _sha256(path) == item["sha256"]

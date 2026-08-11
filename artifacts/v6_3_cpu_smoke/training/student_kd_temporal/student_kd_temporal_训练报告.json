@@ -1,0 +1,44 @@
+{
+  "stage": "student_kd_temporal",
+  "teacher_mode": "eval_fp32_no_grad",
+  "student_amp": false,
+  "config": {
+    "stage_name": "student_kd_temporal",
+    "output_dir": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal",
+    "steps": 1,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "accumulation_steps": 1,
+    "warmup_steps": 0,
+    "seed": 20260811,
+    "device": "cpu",
+    "student_amp": true,
+    "checkpoint_interval": 0,
+    "resume_from": null,
+    "memory_soft_limit_gb": 22.0,
+    "student_activation_checkpointing": false
+  },
+  "config_hash": "7febb2870a04b09250afe744346d817b5326f0da8b1800a78502bdd643aabc25",
+  "device": "cpu",
+  "elapsed_seconds": 0.19713010010309517,
+  "peak_memory_gb": 0.0,
+  "memory_soft_limit_exceeded": false,
+  "best_step": 1,
+  "best_raw_psnr": 26.573965434654436,
+  "best_model": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal\\best_model.safetensors",
+  "final_model": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal\\final_model.safetensors",
+  "selected_for_next_stage": "artifacts\\v6_3_cpu_smoke\\training\\student_kd_temporal\\best_model.safetensors",
+  "history": [
+    {
+      "step": 1,
+      "loss_total": 0.1982947289943695,
+      "loss_feature_kd": 1.1106114387512207,
+      "loss_attention_kd": 0.010355126112699509,
+      "loss_temporal": 0.041824422776699066,
+      "raw_psnr": 26.573965434654436,
+      "gradient_norm": 0.37129664421081543,
+      "updated": 1
+    }
+  ]
+}

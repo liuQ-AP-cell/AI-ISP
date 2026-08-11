@@ -96,7 +96,7 @@ def save_training_checkpoint(
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "format": "ai_isp_training_checkpoint_v4",
+        "format": "ai_isp_training_checkpoint_v6_3",
         "stage": config.stage_name,
         "config_hash": _config_hash(config),
         "step": step,
@@ -119,8 +119,8 @@ def load_training_checkpoint(
     """恢复模型、优化器和AMP状态，并拒绝阶段或配置串用。"""
 
     payload = torch.load(Path(path), map_location="cpu", weights_only=False)
-    if payload.get("format") != "ai_isp_training_checkpoint_v4":
-        raise ValueError("不是 V4 训练 Checkpoint")
+    if payload.get("format") != "ai_isp_training_checkpoint_v6_3":
+        raise ValueError("不是 V6.3 训练 Checkpoint")
     if payload.get("stage") != config.stage_name:
         raise ValueError("Checkpoint 训练阶段与当前配置不一致")
     if payload.get("config_hash") != _config_hash(config):

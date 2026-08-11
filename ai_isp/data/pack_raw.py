@@ -82,7 +82,7 @@ def normalize_post_blc_lsc_packed_raw(
     """归一化已完成 BLC/LSC 的四通道 RAW，禁止二次减 Black Level。
 
     ``black_level`` 只参与可用动态范围 ``white-black`` 的计算。调用方必须先通过
-    RAW Domain 准入，证明输入为 ``LINEAR_POST_BLC_LSC_PRE_DGAIN``。
+    RAW Domain 准入，证明输入为 ``LINEAR_POST_BLC_BPC_LSC_PRE_DGAIN``。
     """
 
     if packed_post_blc_lsc.shape[-3] != 4:

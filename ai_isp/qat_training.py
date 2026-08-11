@@ -219,7 +219,7 @@ def _save_qat_checkpoint(
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
-        "format": "ai_isp_qat_checkpoint_v6_1",
+        "format": "ai_isp_qat_checkpoint_v6_3",
         "config_hash": _config_hash(config),
         "policy": asdict(policy),
         "phase": phase,
@@ -271,8 +271,8 @@ def train_qat(
     resume_payload = None
     if config.resume_from:
         resume_payload = torch.load(Path(config.resume_from), map_location="cpu", weights_only=False)
-        if resume_payload.get("format") != "ai_isp_qat_checkpoint_v6_1":
-            raise ValueError("不是 V6.1 QAT Checkpoint")
+        if resume_payload.get("format") != "ai_isp_qat_checkpoint_v6_3":
+            raise ValueError("不是 V6.3 QAT Checkpoint")
         if resume_payload.get("config_hash") != _config_hash(config):
             raise ValueError("QAT Checkpoint 配置 Hash 不一致")
         if resume_payload.get("policy") != asdict(policy):
@@ -360,7 +360,7 @@ def train_qat(
         "quantizers": audit_qat_model(model),
         "film_audit": audit_film_quantization(fp32_model, model),
         "limitations": [
-            "V6.1 发布策略固定为 LSQ+；本机 QAT 只验证算法链路，仍需真实 RYYB 数据复验",
+            "V6.3 发布策略固定为 LSQ+；本机 QAT 只验证算法链路，仍需真实 RYYB 数据复验",
             "非零 Offset、FiLM FP16 Island 和最终 OM 必须通过目标 DDK/麒麟9000门禁",
         ],
     }
@@ -368,7 +368,7 @@ def train_qat(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     torch.save({
-        "format": "ai_isp_qat_checkpoint_v6_1_final",
+        "format": "ai_isp_qat_checkpoint_v6_3_final",
         "config_hash": _config_hash(config),
         "model": model.state_dict(),
         "adapters": adapters.state_dict() if adapters is not None else None,

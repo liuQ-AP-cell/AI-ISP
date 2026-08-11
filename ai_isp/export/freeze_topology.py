@@ -43,6 +43,11 @@ def load_frozen_topology(topology_path: str | Path) -> MobileNAFNetW16:
     weights_path = topology_path.parent / topology["weights_file"]
     if sha256_file(weights_path) != topology["weights_sha256"]:
         raise ValueError("冻结权重 Hash 与拓扑清单不一致")
-    model = build_mobile_nafnet_from_topology(topology["feature_channels"])
+    model = build_mobile_nafnet_from_topology(
+        topology["feature_channels"],
+        architecture_version=str(topology.get("architecture_version", "6.3")),
+        middle_blocks=int(topology.get("middle_blocks", 4)),
+        lite_sca_stages=topology.get("lite_sca_stages", ("encoder_stage_3", "middle")),
+    )
     model.load_state_dict(load_file(str(weights_path)))
     return model.eval()
