@@ -1,4 +1,4 @@
-output_dir: artifacts/v6_3_cpu_smoke
+output_dir: artifacts/v7_0_cpu_smoke
 dataset_root: datasets/SIDD_Training_Subset
 ryyb_manifest: null
 patch_size: 32
@@ -10,14 +10,15 @@ calibration_batch_size: 1
 teacher_steps: 1
 student_steps: 1
 kd_steps: 1
-candidate_recovery_steps: 1
+pruning_recovery_steps: 1
+pruning_recovery_max_steps: 1
 phase1_steps: 1
 calibration_frames: 8
 q1_steps: 1
 q2_steps: 1
 q3_steps: 1
 device: cpu
-seed: 20260811
+seed: 20260812
 export_mode: smoke
 soc_version: Kirin9000_TARGET_DDK_REQUIRED
 student_activation_checkpointing: false

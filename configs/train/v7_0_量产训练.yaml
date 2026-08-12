@@ -1,4 +1,4 @@
-output_dir: artifacts/v6_3_release_candidate
+output_dir: artifacts/v7_0_release_candidate
 dataset_root: datasets/ryyb_release
 ryyb_manifest: datasets/ryyb_release/manifest.jsonl
 patch_size: 256
@@ -10,15 +10,15 @@ calibration_batch_size: 1
 teacher_steps: 500000
 student_steps: 400000
 kd_steps: 200000
-candidate_recovery_steps: {M112-16: 100000, S3-48-16: 120000, P36H-16: 180000}
-candidate_recovery_max_steps: {M112-16: 160000, S3-48-16: 180000, P36H-16: 240000}
+pruning_recovery_steps: 160000
+pruning_recovery_max_steps: 220000
 phase1_steps: 10000
 calibration_frames: 4096
 q1_steps: 2000
 q2_steps: 50000
 q3_steps: 10000
 device: cuda
-seed: 20260811
+seed: 20260812
 export_mode: release
 soc_version: Kirin9000_TARGET_DDK_REQUIRED
 student_activation_checkpointing: true

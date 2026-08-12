@@ -1,4 +1,4 @@
-"""LSQ/LSQ+ W8A8 量化感知训练、校准、Q/DQ 导出与审计。"""
+"""V7.0 INT8-only LSQ/LSQ+ 量化感知训练、校准、Q/DQ 与审计。"""
 
 from __future__ import annotations
 
@@ -53,12 +53,11 @@ class _QdqExportFunction(torch.autograd.Function):
         return graph.op("DequantizeLinear", quantized, scale, zero_point, axis_i=axis)
 
 
-class LearnableFakeQuant(nn.Module):
-    """支持 LSQ 对称与 LSQ+ 可学习 Offset 的训练/导出量化器。"""
+class LearnableInt8FakeQuant(nn.Module):
+    """训练、整数参考和 ONNX 导出语义一致的 INT8-only 量化器。"""
 
     def __init__(
         self,
-        bits: int = 8,
         symmetric: bool = False,
         learnable_offset: bool = True,
         channel_count: int | None = None,
@@ -66,13 +65,11 @@ class LearnableFakeQuant(nn.Module):
         observer_max_samples: int = 65536,
     ) -> None:
         super().__init__()
-        if bits < 2 or bits > 16:
-            raise ValueError("量化位宽必须位于 [2,16]")
-        self.bits = bits
+        self.bits = 8
         self.symmetric = symmetric
         self.channel_axis = channel_axis if channel_count is not None else -1
-        self.qmin = -(1 << (bits - 1))
-        self.qmax = (1 << (bits - 1)) - 1
+        self.qmin = -128
+        self.qmax = 127
         shape = (channel_count,) if channel_count is not None else ()
         self.log_scale = nn.Parameter(torch.full(shape, -4.0))
         self.offset = nn.Parameter(
@@ -80,11 +77,14 @@ class LearnableFakeQuant(nn.Module):
         )
         self.register_buffer("initialized", torch.tensor(False))
         self.register_buffer("observer_enabled", torch.tensor(False))
+        self.register_buffer("fake_quant_enabled", torch.tensor(True))
         self.register_buffer("export_mode", torch.tensor(False))
         self.register_buffer("frozen_scale", torch.ones(shape))
         self.register_buffer("frozen_zero_point", torch.zeros(shape, dtype=torch.int8))
         self.register_buffer("last_saturation_rate", torch.tensor(0.0))
         self.register_buffer("max_saturation_rate", torch.tensor(0.0))
+        self.register_buffer("last_gradient_factor", torch.tensor(0.0))
+        self.register_buffer("gradient_element_count", torch.tensor(0, dtype=torch.int64))
         self.observer_max_samples = int(observer_max_samples)
         self._samples: list[torch.Tensor] = []
         self._observe_calls = 0
@@ -129,6 +129,11 @@ class LearnableFakeQuant(nn.Module):
         if enabled:
             self._samples.clear()
             self._observe_calls = 0
+
+    def enable_fake_quant(self, enabled: bool = True) -> None:
+        """独立控制 FakeQuant；Q0 必须关闭且不能影响 Observer。"""
+
+        self.fake_quant_enabled.fill_(enabled)
 
     def _observe(self, value: torch.Tensor) -> None:
         if self.channel_axis >= 0:
@@ -247,8 +252,7 @@ class LearnableFakeQuant(nn.Module):
             return _QdqExportFunction.apply(value, self.frozen_scale, self.frozen_zero_point, self.channel_axis)
         if bool(self.observer_enabled):
             self._observe(value)
-            # Q0 observes the FP32 activation graph. Provisional fake-quant
-            # would make downstream ranges depend on initialization order.
+        if not bool(self.fake_quant_enabled):
             return value
         if not bool(self.initialized):
             self.initialize_from(value)
@@ -260,7 +264,16 @@ class LearnableFakeQuant(nn.Module):
             saturation = ((normalized < self.qmin) | (normalized > self.qmax)).float().mean()
             self.last_saturation_rate.copy_(saturation)
             self.max_saturation_rate.copy_(torch.maximum(self.max_saturation_rate, saturation))
-        factor = 1.0 / math.sqrt(max(value.numel() * self.qmax, 1))
+        element_count = (
+            value.numel() // self.scale.numel()
+            if self.channel_axis >= 0
+            else value.numel()
+        )
+        factor = 1.0 / math.sqrt(max(element_count * self.qmax, 1))
+        self.last_gradient_factor.copy_(torch.tensor(factor, device=value.device))
+        self.gradient_element_count.copy_(
+            torch.tensor(element_count, dtype=torch.int64, device=value.device)
+        )
         scale = grad_scale(scale, factor)
         offset = grad_scale(offset, factor)
         quantized = round_ste((value - offset) / scale).clamp(self.qmin, self.qmax)
@@ -280,6 +293,10 @@ class LearnableFakeQuant(nn.Module):
             "qmax": self.qmax,
             "initialized": bool(self.initialized),
             "export_mode": bool(self.export_mode),
+            "fake_quant_enabled": bool(self.fake_quant_enabled),
+            "observer_enabled": bool(self.observer_enabled),
+            "gradient_element_count": int(self.gradient_element_count),
+            "gradient_factor": float(self.last_gradient_factor),
             "last_saturation_rate": float(self.last_saturation_rate),
             "max_saturation_rate": float(self.max_saturation_rate),
         }
@@ -291,10 +308,9 @@ class QatConv2d(nn.Module):
     def __init__(self, conv: nn.Conv2d, activation_offset: bool) -> None:
         super().__init__()
         self.conv = copy.deepcopy(conv)
-        self.input_quant = LearnableFakeQuant(8, symmetric=not activation_offset, learnable_offset=activation_offset)
-        self.weight_quant = LearnableFakeQuant(8, symmetric=True, learnable_offset=False, channel_count=conv.out_channels)
-        self.output_quant = LearnableFakeQuant(8, symmetric=not activation_offset, learnable_offset=activation_offset)
-        self.weight_quant.initialize_from(self.conv.weight)
+        self.input_quant = LearnableInt8FakeQuant(symmetric=not activation_offset, learnable_offset=activation_offset)
+        self.weight_quant = LearnableInt8FakeQuant(symmetric=True, learnable_offset=False, channel_count=conv.out_channels)
+        self.output_quant = LearnableInt8FakeQuant(symmetric=not activation_offset, learnable_offset=activation_offset)
 
     def forward(self, value: torch.Tensor) -> torch.Tensor:
         value = self.input_quant(value)
@@ -309,10 +325,9 @@ class QatLinear(nn.Module):
     def __init__(self, linear: nn.Linear, activation_offset: bool) -> None:
         super().__init__()
         self.linear = copy.deepcopy(linear)
-        self.input_quant = LearnableFakeQuant(8, symmetric=not activation_offset, learnable_offset=activation_offset)
-        self.weight_quant = LearnableFakeQuant(8, symmetric=True, learnable_offset=False, channel_count=linear.out_features)
-        self.output_quant = LearnableFakeQuant(8, symmetric=not activation_offset, learnable_offset=activation_offset)
-        self.weight_quant.initialize_from(self.linear.weight)
+        self.input_quant = LearnableInt8FakeQuant(symmetric=not activation_offset, learnable_offset=activation_offset)
+        self.weight_quant = LearnableInt8FakeQuant(symmetric=True, learnable_offset=False, channel_count=linear.out_features)
+        self.output_quant = LearnableInt8FakeQuant(symmetric=not activation_offset, learnable_offset=activation_offset)
 
     def forward(self, value: torch.Tensor) -> torch.Tensor:
         return self.output_quant(functional.linear(self.input_quant(value), self.weight_quant(self.linear.weight), self.linear.bias))
@@ -321,18 +336,18 @@ class QatLinear(nn.Module):
 @dataclass(frozen=True)
 class QatPolicy:
     activation_offset: bool = True
-    precision_mapping: str = "fixed_v6_3_mixed"
+    precision_mapping: str = "fixed_v7_0_mixed"
     weight_bits: int = 8
     activation_bits: int = 8
     residual_add_fp16: bool = True
 
     def __post_init__(self) -> None:
-        if self.precision_mapping != "fixed_v6_3_mixed":
-            raise ValueError("main 分支只允许 fixed_v6_3_mixed 精度映射")
+        if self.precision_mapping != "fixed_v7_0_mixed":
+            raise ValueError("main 分支只允许 fixed_v7_0_mixed 精度映射")
         if self.weight_bits != 8 or self.activation_bits != 8:
             raise ValueError("INT8 区域固定为 W8A8")
         if not self.residual_add_fp16:
-            raise ValueError("V6.3 Residual Add 必须保留 FP16")
+            raise ValueError("V7.0 Residual Add 必须保留 FP16")
 
 
 def _replace_layers(parent: nn.Module, policy: QatPolicy, prefix: str = "") -> None:
@@ -356,36 +371,36 @@ def prepare_qat_model(model: nn.Module, policy: QatPolicy) -> nn.Module:
     _replace_layers(qat_model, policy)
     for module in qat_model.modules():
         if isinstance(module, StaticSimpleGate):
-            shared_input_quant = LearnableFakeQuant(
-                8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
+            shared_input_quant = LearnableInt8FakeQuant(
+                symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
             )
             module.left_quant = shared_input_quant
             module.right_quant = shared_input_quant
-            module.output_quant = LearnableFakeQuant(8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
+            module.output_quant = LearnableInt8FakeQuant(symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
         elif isinstance(module, LiteSCA):
-            module.feature_quant = LearnableFakeQuant(
-                8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
+            module.feature_quant = LearnableInt8FakeQuant(
+                symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
             )
-            module.scale_quant = LearnableFakeQuant(
-                8, symmetric=False, learnable_offset=True
+            module.scale_quant = LearnableInt8FakeQuant(
+                symmetric=False, learnable_offset=True
             )
-            module.output_quant = LearnableFakeQuant(
-                8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
+            module.output_quant = LearnableInt8FakeQuant(
+                symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset
             )
         elif isinstance(module, MobileNAFBlockDW) and not policy.residual_add_fp16:
-            module.spatial_residual_quant = LearnableFakeQuant(8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
-            module.channel_residual_quant = LearnableFakeQuant(8, symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
+            module.spatial_residual_quant = LearnableInt8FakeQuant(symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
+            module.channel_residual_quant = LearnableInt8FakeQuant(symmetric=not policy.activation_offset, learnable_offset=policy.activation_offset)
         elif isinstance(module, FiLMAffine) and module.dynamic_int8:
-            module.feature_quant = LearnableFakeQuant(8, symmetric=False, learnable_offset=True)
-            module.gamma_quant = LearnableFakeQuant(8, symmetric=False, learnable_offset=True)
-            module.beta_quant = LearnableFakeQuant(8, symmetric=False, learnable_offset=True)
-            module.output_quant = LearnableFakeQuant(8, symmetric=False, learnable_offset=True)
+            module.feature_quant = LearnableInt8FakeQuant(symmetric=False, learnable_offset=True)
+            module.gamma_quant = LearnableInt8FakeQuant(symmetric=False, learnable_offset=True)
+            module.beta_quant = LearnableInt8FakeQuant(symmetric=False, learnable_offset=True)
+            module.output_quant = LearnableInt8FakeQuant(symmetric=False, learnable_offset=True)
     return qat_model
 
 
 def iter_quantizers(model: nn.Module):
     for name, module in model.named_modules():
-        if isinstance(module, LearnableFakeQuant):
+        if isinstance(module, LearnableInt8FakeQuant):
             yield name, module
 
 
@@ -393,22 +408,34 @@ def calibrate_qat_model(
     model: nn.Module,
     batches: Iterable[tuple[torch.Tensor, torch.Tensor]],
 ) -> dict[str, dict[str, float]]:
-    """Q0：收集激活并以亮度分桶均衡 MSE 初始化全部量化器。"""
+    """Q0：完全旁路权重/激活 FakeQuant，只观察真正 FP 图的激活。"""
 
     quantizers = list(iter_quantizers(model))
     for _, quantizer in quantizers:
-        if quantizer.channel_axis < 0:
-            quantizer.enable_observer(True)
+        quantizer.enable_fake_quant(False)
+        quantizer.enable_observer(quantizer.channel_axis < 0)
     training = model.training
     model.eval()
     with torch.no_grad():
         for image, condition in batches:
             model(image, condition)
     model.train(training)
-    report = {}
+    report: dict[str, dict[str, float | bool | str]] = {}
     for name, quantizer in quantizers:
         if quantizer.channel_axis < 0:
-            report[name] = quantizer.finalize_calibration()
+            report[name] = {
+                **quantizer.finalize_calibration(),
+                "q0_fake_quant_bypassed": True,
+                "calibration_source": "fp_activation",
+            }
+    for module in model.modules():
+        if isinstance(module, QatConv2d):
+            module.weight_quant.initialize_from(module.conv.weight)
+        elif isinstance(module, QatLinear):
+            module.weight_quant.initialize_from(module.linear.weight)
+    for _, quantizer in quantizers:
+        quantizer.enable_observer(False)
+        quantizer.enable_fake_quant(True)
     return report
 
 
@@ -438,7 +465,7 @@ def audit_qat_model(model: nn.Module) -> dict[str, dict[str, object]]:
 
 
 def audit_lite_sca_quantization(model: nn.Module) -> dict[str, object]:
-    """确认八个 V6.3 Lite-SCA 均具有显式 W8A8 Scale/Multiply 量化边界。"""
+    """确认八个 V7.0 Lite-SCA 均具有显式 W8A8 Scale/Multiply 量化边界。"""
 
     modules: dict[str, dict[str, object]] = {}
     for name, module in model.named_modules():
@@ -457,9 +484,9 @@ def audit_lite_sca_quantization(model: nn.Module) -> dict[str, object]:
         "lite_sca_count": len(modules),
         "all_quantized": bool(modules) and all(
             item["channel_conv"] == "QatConv2d"
-            and item["feature_quant"] == "LearnableFakeQuant"
-            and item["scale_quant"] == "LearnableFakeQuant"
-            and item["output_quant"] == "LearnableFakeQuant"
+            and item["feature_quant"] == "LearnableInt8FakeQuant"
+            and item["scale_quant"] == "LearnableInt8FakeQuant"
+            and item["output_quant"] == "LearnableInt8FakeQuant"
             for item in modules.values()
         ),
         "target_fusion_pending": True,
@@ -467,43 +494,236 @@ def audit_lite_sca_quantization(model: nn.Module) -> dict[str, object]:
     }
 
 
-def audit_film_quantization(fp32_model: nn.Module, qat_model: nn.Module) -> dict[str, object]:
-    """用固定 main/tele 条件分别记录 FiLM gamma/beta 量化误差。"""
+class _StreamingErrorMetrics:
+    """FiLM 大 Tensor 的有界内存误差统计与确定性 P99 Reservoir。"""
 
-    if not hasattr(fp32_model, "condition_encoder") or not hasattr(qat_model, "condition_encoder"):
-        raise ValueError("FiLM 审计要求模型包含 condition_encoder")
-    fp32_encoder = copy.deepcopy(fp32_model.condition_encoder).eval().cpu()
-    qat_encoder = copy.deepcopy(qat_model.condition_encoder).eval().cpu()
-    conditions = torch.full((2, 24), 0.5, dtype=torch.float32)
-    conditions[:, 10:22] = 0.0
-    conditions[0, (10, 14, 18)] = 1.0
-    conditions[1, (12, 15, 20)] = 1.0
-    conditions[:, 22:24] = 1.0
-    with torch.no_grad():
-        references = fp32_encoder(conditions)
-        candidates = qat_encoder(conditions)
-    per_camera: dict[str, dict[str, float]] = {}
-    for batch_index, camera in enumerate(("main", "tele")):
-        gamma_errors = []
-        beta_errors = []
-        for reference, candidate in zip(references, candidates):
-            channels = reference.shape[1] // 2
-            gamma_errors.append((reference[batch_index, :channels] - candidate[batch_index, :channels]).abs())
-            beta_errors.append((reference[batch_index, channels:] - candidate[batch_index, channels:]).abs())
-        gamma = torch.cat(gamma_errors)
-        beta = torch.cat(beta_errors)
-        per_camera[camera] = {
-            "gamma_mean_abs_error": float(gamma.mean()),
-            "gamma_max_abs_error": float(gamma.max()),
-            "beta_mean_abs_error": float(beta.mean()),
-            "beta_max_abs_error": float(beta.max()),
+    def __init__(self, reservoir_size: int = 65536) -> None:
+        self.count = 0
+        self.sum_abs = 0.0
+        self.sum_square_error = 0.0
+        self.sum_square_reference = 0.0
+        self.max_abs = 0.0
+        self.nan_inf = 0
+        self.reservoir_size = reservoir_size
+        self.reservoir: list[torch.Tensor] = []
+
+    def update(self, reference: torch.Tensor, candidate: torch.Tensor) -> None:
+        reference = reference.detach().float()
+        candidate = candidate.detach().float()
+        finite = torch.isfinite(reference) & torch.isfinite(candidate)
+        self.nan_inf += int((~finite).sum())
+        if not bool(finite.any()):
+            return
+        reference = reference[finite]
+        error = (reference - candidate[finite]).abs()
+        self.count += error.numel()
+        self.sum_abs += float(error.sum())
+        self.sum_square_error += float(error.square().sum())
+        self.sum_square_reference += float(reference.square().sum())
+        self.max_abs = max(self.max_abs, float(error.max()))
+        remaining = self.reservoir_size - sum(item.numel() for item in self.reservoir)
+        if remaining > 0:
+            if error.numel() > remaining:
+                index = torch.linspace(0, error.numel() - 1, remaining, device=error.device).long()
+                error = error[index]
+            self.reservoir.append(error.cpu())
+
+    def report(self) -> dict[str, float | int]:
+        if self.count == 0:
+            return {"count": 0, "mae": 0.0, "rmse": 0.0, "p99_abs_error": 0.0,
+                    "max_abs_error": 0.0, "sqnr_db": 0.0, "nan_inf_count": self.nan_inf}
+        samples = torch.cat(self.reservoir) if self.reservoir else torch.zeros(1)
+        return {
+            "count": self.count,
+            "mae": self.sum_abs / self.count,
+            "rmse": math.sqrt(self.sum_square_error / self.count),
+            "p99_abs_error": float(torch.quantile(samples, 0.99)),
+            "max_abs_error": self.max_abs,
+            "sqnr_db": 10.0 * math.log10(
+                max(self.sum_square_reference, 1e-20) / max(self.sum_square_error, 1e-20)
+            ),
+            "nan_inf_count": self.nan_inf,
         }
-    quantizers = {
-        name: quantizer.audit()
-        for name, quantizer in iter_quantizers(qat_model)
-        if name.startswith("condition_encoder")
+
+
+def _quant_spec(quantizer: LearnableInt8FakeQuant):
+    from .dynamic_affine import QuantTensorSpec
+
+    scale = float(quantizer.scale.detach().flatten()[0])
+    offset = torch.zeros_like(quantizer.offset) if quantizer.symmetric else quantizer.offset.detach()
+    zero_point = int(torch.round(-offset.flatten()[0] / scale).clamp(-128, 127))
+    return QuantTensorSpec(scale=scale, zero_point=zero_point, qmin=-128, qmax=127)
+
+
+def _fake_quant_with_spec(value: torch.Tensor, spec) -> torch.Tensor:
+    """以部署 INT8 Scale/Zero-point 生成与整数参考同网格的浮点 FakeQuant。"""
+
+    quantized = torch.round(value / spec.scale + spec.zero_point).clamp(
+        spec.qmin, spec.qmax
+    )
+    return (quantized - spec.zero_point) * spec.scale
+
+
+def audit_film_quantization(
+    fp32_model: nn.Module,
+    qat_model: nn.Module,
+    batches: Iterable[tuple[torch.Tensor, torch.Tensor]] | None = None,
+) -> dict[str, object]:
+    """直接审计 Stage3/Middle FP、FakeQuant 与整数 Dynamic Affine 三路径。"""
+
+    from .dynamic_affine import integer_dynamic_affine_reference
+
+    if not hasattr(qat_model, "film_stage3") or not hasattr(qat_model, "film_middle"):
+        raise ValueError("FiLM 审计要求模型包含 Stage3/Middle FiLM")
+    if batches is None:
+        image = torch.zeros(2, 4, 16, 16)
+        condition = torch.full((2, 24), 0.5)
+        condition[:, 10:22] = 0.0
+        condition[0, (10, 14, 18)] = 1.0
+        condition[1, (12, 15, 20)] = 1.0
+        condition[:, 22:24] = 1.0
+        batches = [(image, condition)]
+
+    metrics: dict[tuple[str, str, str, str], _StreamingErrorMetrics] = {}
+    saturation: dict[tuple[str, str, str], list[float]] = {}
+    accumulator_abs_max: dict[tuple[str, str], int] = {}
+    overflow: dict[tuple[str, str], bool] = {}
+    sample_count = {"stage3": {"main": 0, "tele": 0}, "middle": {"main": 0, "tele": 0}}
+    current_condition: torch.Tensor | None = None
+
+    def update_metric(stage: str, camera: str, tensor_name: str, comparison: str,
+                      reference: torch.Tensor, candidate: torch.Tensor) -> None:
+        key = (stage, camera, tensor_name, comparison)
+        metrics.setdefault(key, _StreamingErrorMetrics()).update(reference, candidate)
+
+    def audit_hook(stage: str):
+        def hook(module: FiLMAffine, inputs: tuple[torch.Tensor, torch.Tensor]) -> None:
+            feature, parameters = inputs
+            gamma = 1.0 + 0.1 * functional.hardtanh(
+                parameters[:, : module.channels, None, None], -1.0, 1.0
+            )
+            beta = 0.1 * functional.hardtanh(
+                parameters[:, module.channels :, None, None], -1.0, 1.0
+            )
+            fp_output = feature * gamma + beta
+            feature_spec = _quant_spec(module.feature_quant)
+            gamma_spec = _quant_spec(module.gamma_quant)
+            beta_spec = _quant_spec(module.beta_quant)
+            output_spec = _quant_spec(module.output_quant)
+            fake_feature = _fake_quant_with_spec(feature, feature_spec)
+            fake_gamma = _fake_quant_with_spec(gamma, gamma_spec)
+            fake_beta = _fake_quant_with_spec(beta, beta_spec)
+            fake_output = _fake_quant_with_spec(
+                fake_feature * fake_gamma + fake_beta, output_spec
+            )
+            integer_output, integer_audit = integer_dynamic_affine_reference(
+                feature, gamma, beta,
+                feature_spec, gamma_spec, beta_spec, output_spec,
+            )
+            assert current_condition is not None
+            for index in range(feature.shape[0]):
+                camera = "tele" if float(current_condition[index, 12]) > float(current_condition[index, 10]) else "main"
+                sample_count[stage][camera] += 1
+                tensors = {
+                    "feature": (feature[index], fake_feature[index]),
+                    "gamma": (gamma[index], fake_gamma[index]),
+                    "beta": (beta[index], fake_beta[index]),
+                    "output": (fp_output[index], fake_output[index]),
+                }
+                for name, (fp_value, fake_value) in tensors.items():
+                    update_metric(stage, camera, name, "fp_vs_fakequant", fp_value, fake_value)
+                update_metric(stage, camera, "output", "fakequant_vs_integer",
+                              fake_output[index], integer_output[index])
+                update_metric(stage, camera, "output", "fp_vs_integer",
+                              fp_output[index], integer_output[index])
+                accumulator_abs_max[(stage, camera)] = max(
+                    accumulator_abs_max.get((stage, camera), 0),
+                    int(integer_audit["int32_abs_max"]),
+                )
+                overflow[(stage, camera)] = overflow.get((stage, camera), False) or bool(
+                    integer_audit["int32_overflow"]
+                )
+                for name, value, quantizer in (
+                    ("feature", feature[index : index + 1], module.feature_quant),
+                    ("gamma", gamma[index : index + 1], module.gamma_quant),
+                    ("beta", beta[index : index + 1], module.beta_quant),
+                    ("output", fp_output[index : index + 1], module.output_quant),
+                ):
+                    scale, offset = quantizer._reshape(value)
+                    normalized = (value - offset) / scale
+                    rate = float(((normalized < -128) | (normalized > 127)).float().mean())
+                    saturation.setdefault((stage, camera, name), []).append(rate)
+        return hook
+
+    hooks = [
+        qat_model.film_stage3.register_forward_pre_hook(audit_hook("stage3")),
+        qat_model.film_middle.register_forward_pre_hook(audit_hook("middle")),
+    ]
+    training = qat_model.training
+    qat_model.eval()
+    device = next(qat_model.parameters()).device
+    try:
+        with torch.no_grad():
+            for image, condition in batches:
+                current_condition = condition.to(device).float()
+                qat_model(image.to(device).float(), current_condition)
+    finally:
+        for handle in hooks:
+            handle.remove()
+        qat_model.train(training)
+
+    stages: dict[str, object] = {}
+    all_passed = True
+    for stage, module in (("stage3", qat_model.film_stage3), ("middle", qat_model.film_middle)):
+        stage_report: dict[str, object] = {}
+        output_scale = float(module.output_quant.scale.detach().flatten()[0])
+        for camera in ("main", "tele"):
+            camera_metrics = {
+                f"{name}.{comparison}": value.report()
+                for (metric_stage, metric_camera, name, comparison), value in metrics.items()
+                if metric_stage == stage and metric_camera == camera
+            }
+            fq_integer = camera_metrics.get("output.fakequant_vs_integer", {})
+            camera_passed = (
+                sample_count[stage][camera] > 0
+                and float(fq_integer.get("max_abs_error", float("inf"))) <= output_scale + 1e-12
+                and all(float(sum(values) / len(values)) < 0.001
+                        for (s, c, _), values in saturation.items() if s == stage and c == camera)
+                and all(int(item["nan_inf_count"]) == 0 for item in camera_metrics.values())
+                and not overflow.get((stage, camera), False)
+            )
+            all_passed = all_passed and camera_passed
+            stage_report[camera] = {
+                "sample_count": sample_count[stage][camera],
+                "metrics": camera_metrics,
+                "saturation_rate": {
+                    name: sum(values) / len(values)
+                    for (s, c, name), values in saturation.items() if s == stage and c == camera
+                },
+                "output_scale": output_scale,
+                "int32_abs_max": accumulator_abs_max.get((stage, camera), 0),
+                "int32_overflow": overflow.get((stage, camera), False),
+                "passed": camera_passed,
+            }
+        stages[stage] = stage_report
+
+    with torch.no_grad():
+        health_condition = torch.full((2, 24), 0.5, device=device)
+        health_condition[:, 10:22] = 0.0
+        health_condition[0, (10, 14, 18)] = 1.0
+        health_condition[1, (12, 15, 20)] = 1.0
+        heads = qat_model.condition_encoder(health_condition)
+    return {
+        "audit_semantics": "stage3_middle_fp_fakequant_integer_three_path",
+        "condition_encoder_health": {
+            "head_shapes": [list(value.shape) for value in heads],
+            "finite": all(bool(torch.isfinite(value).all()) for value in heads),
+            "protected_fp16_only": True,
+        },
+        "stages": stages,
+        "all_passed": all_passed,
+        "dynamic_affine_target_pending": True,
     }
-    return {"per_camera": per_camera, "condition_encoder_quantizers": quantizers}
 
 
 @dataclass(frozen=True)

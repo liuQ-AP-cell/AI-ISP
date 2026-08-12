@@ -214,17 +214,19 @@ def _save_qat_checkpoint(
     phase: str,
     phase_step: int,
     q0_report: dict[str, object],
+    q0_fp_equivalence: dict[str, object],
     policy: QatPolicy,
     config: QatTrainingConfig,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
-        "format": "ai_isp_qat_checkpoint_v6_3",
+        "format": "ai_isp_qat_checkpoint_v7_0",
         "config_hash": _config_hash(config),
         "policy": asdict(policy),
         "phase": phase,
         "phase_step": phase_step,
         "q0": q0_report,
+        "q0_fp_equivalence": q0_fp_equivalence,
         "model": model.state_dict(),
         "adapters": adapters.state_dict() if adapters is not None else None,
         "optimizer": optimizer.state_dict(),
@@ -262,6 +264,10 @@ def train_qat(
     reference_image = first_image.to(device).float()
     reference_condition = first_condition.to(device).float()
 
+    def device_calibration_batches(iterator):
+        for image, condition in iterator:
+            yield image.to(device).float(), condition.to(device).float()
+
     teacher = teacher.to(device).eval().requires_grad_(False) if teacher is not None else None
     adapters = None
     if teacher is not None:
@@ -271,8 +277,8 @@ def train_qat(
     resume_payload = None
     if config.resume_from:
         resume_payload = torch.load(Path(config.resume_from), map_location="cpu", weights_only=False)
-        if resume_payload.get("format") != "ai_isp_qat_checkpoint_v6_3":
-            raise ValueError("不是 V6.3 QAT Checkpoint")
+        if resume_payload.get("format") != "ai_isp_qat_checkpoint_v7_0":
+            raise ValueError("不是 V7.0 QAT Checkpoint")
         if resume_payload.get("config_hash") != _config_hash(config):
             raise ValueError("QAT Checkpoint 配置 Hash 不一致")
         if resume_payload.get("policy") != asdict(policy):
@@ -283,11 +289,10 @@ def train_qat(
                 raise ValueError("QAT Checkpoint 缺少 Feature Adapter")
             adapters.load_state_dict(resume_payload["adapters"])
         q0_report = resume_payload["q0"]
+        q0_fp_equivalence = resume_payload.get("q0_fp_equivalence")
+        if not q0_fp_equivalence or not q0_fp_equivalence.get("passed"):
+            raise ValueError("V7.0 QAT Checkpoint 缺少通过的 Q0 FP 等价证据")
     else:
-        def device_calibration_batches(iterator):
-            for image, condition in iterator:
-                yield image.to(device).float(), condition.to(device).float()
-
         if calibration_factory is None:
             # Backward-compatible one-shot iterable: preserve the consumed
             # reference frame and stream the rest without retaining a dataset.
@@ -300,6 +305,29 @@ def train_qat(
             q0_report = calibrate_qat_model(
                 model, device_calibration_batches(iter(calibration_factory()))
             )
+
+    if resume_payload is None:
+        q0_fake_quant_states = []
+        for _, quantizer in iter_quantizers(model):
+            q0_fake_quant_states.append(bool(quantizer.fake_quant_enabled))
+            quantizer.enable_fake_quant(False)
+        model.eval()
+        fp32_model = fp32_model.to(device).eval()
+        with torch.no_grad():
+            q0_reference = fp32_model(reference_image, reference_condition)
+            q0_wrapper = model(reference_image, reference_condition)
+        q0_max_abs_diff = float((q0_reference - q0_wrapper).abs().max())
+        q0_exact = bool(torch.equal(q0_reference, q0_wrapper))
+        for state, (_, quantizer) in zip(q0_fake_quant_states, iter_quantizers(model)):
+            quantizer.enable_fake_quant(state)
+        q0_fp_equivalence = {
+            "fake_quant_bypassed": True,
+            "max_abs_diff": q0_max_abs_diff,
+            "exact_equal": q0_exact,
+            "passed": q0_exact or q0_max_abs_diff <= 1e-7,
+        }
+        if not q0_fp_equivalence["passed"]:
+            raise RuntimeError(f"Q0 Wrapper 与 FP 模型不等价: {q0_max_abs_diff}")
 
     all_phase_specs = (("q1", config.q1_steps), ("q2", config.q2_steps), ("q3", config.q3_steps))
     phase_limit = ("q1", "q2", "q3").index(config.run_through_phase)
@@ -333,7 +361,8 @@ def train_qat(
         def checkpoint_callback(optimizer, phase_step, phase_name=phase):
             _save_qat_checkpoint(
                 output_dir / "checkpoints" / f"{phase_name}_step_{phase_step}.pt",
-                model, adapters, optimizer, phase_name, phase_step, q0_report, policy, config,
+                model, adapters, optimizer, phase_name, phase_step, q0_report,
+                q0_fp_equivalence, policy, config,
             )
 
         history.extend(_run_phase(
@@ -354,13 +383,22 @@ def train_qat(
         "resumed_from": config.resume_from,
         "qat_weights": str(qat_weights_path),
         "q0": q0_report,
+        "q0_fp_equivalence": q0_fp_equivalence,
         "q3_freeze_max_abs_drift": freeze_drift,
         "run_through_phase": config.run_through_phase,
         "history": history,
         "quantizers": audit_qat_model(model),
-        "film_audit": audit_film_quantization(fp32_model, model),
+        "film_audit": audit_film_quantization(
+            fp32_model,
+            model,
+            (
+                device_calibration_batches(iter(calibration_factory()))
+                if calibration_factory is not None
+                else [(reference_image, reference_condition)]
+            ),
+        ),
         "limitations": [
-            "V6.3 发布策略固定为 LSQ+；本机 QAT 只验证算法链路，仍需真实 RYYB 数据复验",
+            "V7.0 发布策略固定为 INT8-only LSQ+；本机 QAT 只验证算法链路，仍需真实 RYYB 数据复验",
             "非零 Offset、FiLM FP16 Island 和最终 OM 必须通过目标 DDK/麒麟9000门禁",
         ],
     }
@@ -368,7 +406,7 @@ def train_qat(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     torch.save({
-        "format": "ai_isp_qat_checkpoint_v6_3_final",
+        "format": "ai_isp_qat_checkpoint_v7_0_final",
         "config_hash": _config_hash(config),
         "model": model.state_dict(),
         "adapters": adapters.state_dict() if adapters is not None else None,

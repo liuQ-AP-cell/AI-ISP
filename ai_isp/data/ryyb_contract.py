@@ -12,8 +12,8 @@ import torch
 
 
 RYYB_CHANNELS: Final[tuple[str, ...]] = ("R", "Yr", "Yb", "B")
-RAW_DOMAIN_STATE_V6_3: Final = "LINEAR_POST_BLC_BPC_LSC_PRE_DGAIN"
-RAW_DOMAIN_STATE: Final = RAW_DOMAIN_STATE_V6_3
+RAW_DOMAIN_STATE_V7_0: Final = "LINEAR_POST_BLC_BPC_LSC_PRE_DGAIN"
+RAW_DOMAIN_STATE: Final = RAW_DOMAIN_STATE_V7_0
 BUFFER_CONTRACT_VERSION: Final = "v1"
 RYYB_CFA_OFFSETS: Final[dict[str, tuple[tuple[int, int], ...]]] = {
     # Pattern 名称按物理 2×2 宏像素逐行书写，输出统一为 R/Yr/Yb/B。
@@ -96,12 +96,12 @@ def validate_ai_admission(descriptor: RyybFrameDescriptor, policy: AdmissionPoli
         raise ValueError(f"Sensor {descriptor.sensor_profile!r} 的注册CFA相位不是 {cfa!r}")
     if descriptor.raw_domain_state != policy.raw_domain_state:
         raise ValueError(f"RAW Domain 必须为 {policy.raw_domain_state}")
-    if policy.raw_domain_state != RAW_DOMAIN_STATE_V6_3:
-        raise ValueError("main 分支只允许 V6.3 RAW Domain")
+    if policy.raw_domain_state != RAW_DOMAIN_STATE_V7_0:
+        raise ValueError("main 分支只允许 V7.0 RAW Domain")
     if not descriptor.blc_applied or not descriptor.lsc_applied:
         raise ValueError("AI 输入必须已经完成 BLC 和 LSC")
-    if policy.raw_domain_state == RAW_DOMAIN_STATE_V6_3 and not descriptor.bpc_applied:
-        raise ValueError("V6.3 AI 输入必须已经完成 BPC")
+    if policy.raw_domain_state == RAW_DOMAIN_STATE_V7_0 and not descriptor.bpc_applied:
+        raise ValueError("V7.0 AI 输入必须已经完成 BPC")
     if policy.raw_domain_profile_hash and descriptor.raw_domain_profile_hash != policy.raw_domain_profile_hash:
         raise ValueError("RAW Domain Profile Hash 不匹配")
     expected_bpc_hash = dict(policy.bpc_profile_hashes).get(descriptor.sensor_profile)
@@ -300,17 +300,17 @@ def load_ryyb_manifest(path: str | Path) -> list[RyybManifestRecord]:
                 raise ValueError("Manifest 的 scene_id/sensor_profile 不能为空")
             if record.bit_depth not in (10, 12, 14, 16):
                 raise ValueError(f"Manifest 位深非法: {record.bit_depth}")
-            if record.raw_domain_state != RAW_DOMAIN_STATE_V6_3:
-                raise ValueError("Manifest RAW 必须处于 V6.3 BLC/BPC/LSC 域")
+            if record.raw_domain_state != RAW_DOMAIN_STATE_V7_0:
+                raise ValueError("Manifest RAW 必须处于 V7.0 BLC/BPC/LSC 域")
             if not record.blc_applied or not record.lsc_applied:
                 raise ValueError("Manifest RAW 必须完成 BLC/LSC")
             if not record.bpc_applied:
-                raise ValueError("V6.3 Manifest RAW 必须完成 BPC")
+                raise ValueError("V7.0 Manifest RAW 必须完成 BPC")
             if (
                 not record.smoke_only
                 and not record.bpc_profile_hash
             ):
-                raise ValueError("V6.3 量产 RYYB Manifest 必须记录 bpc_profile_hash")
+                raise ValueError("V7.0 量产 RYYB Manifest 必须记录 bpc_profile_hash")
             if not record.smoke_only and not record.lsc_profile_hash:
                 raise ValueError("量产 RYYB Manifest 必须记录 lsc_profile_hash")
             if len(record.black_level) != 4 or len(record.white_level) != 4:

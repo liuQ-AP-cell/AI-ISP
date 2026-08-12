@@ -14,6 +14,7 @@ artifacts/onnx/
 artifacts/tensorboard/
 artifacts/cpp_build/
 artifacts/cpp_build_v6_3/
+artifacts/cpp_build_v7_0/
 artifacts/**/*.pth
 artifacts/**/*.pt
 artifacts/**/*.safetensors
@@ -21,6 +22,7 @@ artifacts/**/*.onnx
 artifacts/**/*.om
 artifacts/**/QAT训练与量化审计.json
 artifacts/v4_cpu_smoke/
+artifacts/v7_0_cpu_smoke/
 
 # 编辑器与系统文件
 .idea/

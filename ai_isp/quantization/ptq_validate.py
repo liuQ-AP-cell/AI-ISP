@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import torch
 
-from .lsqplus_qat import LearnableFakeQuant
+from .lsqplus_qat import LearnableInt8FakeQuant
 
 
 def validate_ptq_tensor(value: torch.Tensor) -> dict[str, float]:
     """初始化 W8A8 激活量化并报告量化误差和饱和率。"""
 
-    quantizer = LearnableFakeQuant(bits=8, symmetric=False, learnable_offset=False)
+    quantizer = LearnableInt8FakeQuant(symmetric=False, learnable_offset=False)
     quantizer.initialize_from(value)
     quantized = quantizer(value).detach()
     scale = quantizer.scale.detach()

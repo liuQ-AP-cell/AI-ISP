@@ -1,6 +1,8 @@
 import torch
 
-from ai_isp.models.mobile_nafnet import LiteSCA, MobileNAFBlockDW, build_mobile_nafnet_w16
+from ai_isp.models.mobile_nafnet import (
+    LiteSCA, MobileNAFBlockDW, build_mobile_nafnet_w16, build_mobile_nafnet_v7_fixed
+)
 
 
 def test_model_shape_parameter_budget_and_strength_zero() -> None:
@@ -39,3 +41,10 @@ def test_invalid_spatial_multiple_is_rejected() -> None:
         assert "8" in str(error)
     else:
         raise AssertionError("非法 Shape 未被拒绝")
+
+
+def test_v7_fixed_release_model_has_frozen_widths_heads_params_and_macs() -> None:
+    model = build_mobile_nafnet_v7_fixed()
+    assert model.topology_manifest()["feature_channels"] == [16, 32, 48, 112]
+    assert [head.out_features for head in model.condition_encoder.heads] == [64, 96, 224]
+    assert sum(parameter.numel() for parameter in model.parameters()) == 695_284

@@ -1,4 +1,4 @@
-"""V6.3 完整开发流水线：训练→三候选→Q1选优→唯一Q2/Q3→制品闭锁。"""
+"""V7.0 完整开发流水线：训练→固定拓扑→Q0/Q1→Q2/Q3→制品闭锁。"""
 
 from __future__ import annotations
 
@@ -25,36 +25,33 @@ from ai_isp.data.sidd_dataset import SiddRawPatchDataset
 from ai_isp.export.freeze_topology import freeze_topology
 from ai_isp.export.om_release import (
     OmCompileConfig,
-    build_v6_3_engineering_manifest,
+    build_v7_engineering_manifest,
     compile_single_om,
     sha256_file,
 )
 from ai_isp.export.static_profiles import export_fixed_model
 from ai_isp.losses.dark_preview_losses import fixed_reference_isp, global_ssim, raw_psnr
-from ai_isp.models import ConditionalNAFNetW32Teacher, FiLMAffine, build_mobile_nafnet_w16
+from ai_isp.models import (
+    ConditionalNAFNetW32Teacher,
+    FiLMAffine,
+    V7_FIXED_FEATURE_CHANNELS,
+    V7_FIXED_TOPOLOGY_ID,
+    build_mobile_nafnet_w16,
+)
 from ai_isp.pruning import StructuredMobileNAFPruner, estimate_macs_at_shape
 from ai_isp.qat_training import QatTrainingConfig, train_qat
 from ai_isp.quantization import (
     QatPolicy,
     audit_lite_sca_quantization,
-    audit_dynamic_affine_equivalence,
     iter_quantizers,
     prepare_qdq_export,
 )
 from ai_isp.runtime import DmaBufFrame, DmaBufPoolContract
-from ai_isp.selection import CandidateMetrics, converge_candidate_artifacts, select_best_candidate
 from ai_isp.training_stages import TrainingStageConfig, train_distillation_stage, train_supervised_stage
 
 
-V6_3_CANDIDATE_TOPOLOGIES = {
-    "M112-16": (16, 32, 64, 112),
-    "S3-48-16": (16, 32, 48, 128),
-    "P36H-16": (16, 32, 48, 96),
-}
-
-
 @dataclass(frozen=True)
-class V63PipelineConfig:
+class V70PipelineConfig:
     output_dir: str
     dataset_root: str = "datasets/SIDD_Training_Subset"
     ryyb_manifest: str | None = None
@@ -67,15 +64,15 @@ class V63PipelineConfig:
     teacher_steps: int = 1
     student_steps: int = 1
     kd_steps: int = 1
-    candidate_recovery_steps: int | dict[str, int] = 1
-    candidate_recovery_max_steps: dict[str, int] | None = None
+    pruning_recovery_steps: int = 1
+    pruning_recovery_max_steps: int = 1
     phase1_steps: int = 1
     calibration_frames: int = 1
     q1_steps: int = 1
     q2_steps: int = 1
     q3_steps: int = 1
     device: str = "cpu"
-    seed: int = 20260811
+    seed: int = 20260812
     export_mode: str = "smoke"
     soc_version: str = "Kirin9000_TARGET_DDK_REQUIRED"
     student_activation_checkpointing: bool = False
@@ -89,35 +86,22 @@ class V63PipelineConfig:
                 or self.full_batch_size != 1
                 or self.calibration_batch_size != 1
             ):
-                raise ValueError("V6.3 量产 Batch 必须为 Patch=8(4+4)、Full=1、Calibration=1")
+                raise ValueError("V7.0 量产 Batch 必须为 Patch=8(4+4)、Full=1、Calibration=1")
             if self.calibration_frames < 4096 or self.calibration_frames % 2:
-                raise ValueError("V6.3 量产 Q0 至少4096帧且 Main/Tele 等量")
-            expected = {"M112-16": 100000, "S3-48-16": 120000, "P36H-16": 180000}
-            maximum = {"M112-16": 160000, "S3-48-16": 180000, "P36H-16": 240000}
-            if self.candidate_recovery_steps != expected or self.candidate_recovery_max_steps != maximum:
-                raise ValueError("量产剪枝恢复周期必须与 V6.3 冻结值一致")
+                raise ValueError("V7.0 量产 Q0 至少4096帧且 Main/Tele 等量")
+            if self.pruning_recovery_steps != 160000 or self.pruning_recovery_max_steps != 220000:
+                raise ValueError("V7.0 P0 恢复必须为160k，最大220k")
             if self.phase1_steps != 10000 or self.q1_steps != 2000:
-                raise ValueError("量产三候选必须执行 Phase1=10k、Q1=2k")
+                raise ValueError("V7.0 必须执行 P1=10k、Q1=2k")
             if not 50000 <= self.q2_steps <= 80000 or self.q3_steps != 10000:
-                raise ValueError("量产获胜候选必须执行 Q2=50k~80k、Q3=10k")
+                raise ValueError("V7.0 固定拓扑必须执行 Q2=50k~80k、Q3=10k")
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> "V63PipelineConfig":
+    def from_yaml(cls, path: str | Path) -> "V70PipelineConfig":
         return cls(**yaml.safe_load(Path(path).read_text(encoding="utf-8")))
 
-    def recovery_steps_for(self, candidate_id: str) -> int:
-        if isinstance(self.candidate_recovery_steps, int):
-            return self.candidate_recovery_steps
-        return int(self.candidate_recovery_steps[candidate_id])
-
-    def recovery_max_steps_for(self, candidate_id: str) -> int:
-        if self.candidate_recovery_max_steps is None:
-            return self.recovery_steps_for(candidate_id)
-        return int(self.candidate_recovery_max_steps[candidate_id])
-
-
 def _loader(
-    config: V63PipelineConfig,
+    config: V70PipelineConfig,
     full_size: bool = False,
     calibration: bool = False,
 ):
@@ -143,9 +127,9 @@ def _loader(
         if config.export_mode == "release":
             validate_release_dataset_requirements(dataset.records)
             if config.patch_batch_size != 8:
-                raise ValueError("V6.3 量产 Patch 逻辑 Batch 必须为 4 Main + 4 Tele")
+                raise ValueError("V7.0 量产 Patch 逻辑 Batch 必须为 4 Main + 4 Tele")
             if config.full_batch_size != 1 or config.calibration_batch_size != 1:
-                raise ValueError("V6.3 全尺寸与 Q0 校准 Batch 必须为1")
+                raise ValueError("V7.0 全尺寸与 Q0 校准 Batch 必须为1")
             if config.calibration_frames < 4096 or config.calibration_frames % 2:
                 raise ValueError("量产 Q0 校准帧不少于4096且 Main/Tele 等量")
         return DataLoader(
@@ -168,7 +152,7 @@ def _loader(
 
 
 def _stage_config(
-    config: V63PipelineConfig,
+    config: V70PipelineConfig,
     name: str,
     steps: int,
     learning_rate: float,
@@ -354,67 +338,18 @@ def _benchmark_reference_onnx(path: Path, image: torch.Tensor, condition: torch.
     return float(np.percentile(samples, 95))
 
 
-def _dynamic_affine_audit(model: nn.Module, image: torch.Tensor, condition: torch.Tensor) -> dict[str, object]:
-    captured: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
-    hooks = []
-
-    def capture(name: str):
-        def hook(_module, inputs) -> None:
-            captured[name] = (inputs[0].detach(), inputs[1].detach())
-        return hook
-
-    hooks.append(model.film_stage3.register_forward_pre_hook(capture("stage3")))
-    hooks.append(model.film_middle.register_forward_pre_hook(capture("middle")))
-    try:
-        with torch.no_grad():
-            model.eval()(image, condition)
-    finally:
-        for hook in hooks:
-            hook.remove()
-    report = {}
-    for name, (feature, parameters) in captured.items():
-        channels = feature.shape[1]
-        gamma = 1.0 + 0.1 * functional.hardtanh(parameters[:, :channels, None, None], -1.0, 1.0)
-        beta = 0.1 * functional.hardtanh(parameters[:, channels:, None, None], -1.0, 1.0)
-        report[name] = audit_dynamic_affine_equivalence(feature, gamma, beta)
-        if report[name]["integer"]["int32_overflow"] or report[name]["max_abs_error"] >= 0.01:
-            raise RuntimeError(f"{name} Dynamic Affine 整数参考审计失败")
-    return report
-
-
-def _write_selection_markdown(path: Path, report: dict[str, object], smoke_only: bool) -> None:
-    rows = []
-    for item in report["candidates"]:
-        rows.append(
-            f"|{item['candidate_id']}|{item['raw_psnr_drop_db']:.6f}|{item['ssim_drop']:.6f}|"
-            f"{item['macs']}|{item['max_saturation_rate']:.6f}|"
-            f"{'通过' if not item['hard_gate_failures'] else '淘汰'}|"
-        )
-    path.write_text(
-        "# V6.3 三候选模拟选优报告\n\n"
-        f"- 选中候选：`{report['selected_candidate_id']}`\n"
-        f"- 数据性质：`{'SIDD smoke_only' if smoke_only else '真实 RYYB'}`\n"
-        "- 当前结论仅用于开发候选相对排序，不代表麒麟 9000 目标端通过。\n\n"
-        "|候选|RAW PSNR回归(dB)|SSIM回归|发布Shape MAC|最大饱和率|结果|\n"
-        "|---|---:|---:|---:|---:|---|\n"
-        + "\n".join(rows)
-        + "\n",
-        encoding="utf-8",
-    )
-
-
 def _copy_release_profiles(release_dir: Path) -> dict[str, Path]:
     mapping = {
         "condition_schema": Path("configs/release/condition_schema_v2.json"),
         "sensor_profiles": Path("configs/release/sensor_profiles_ryyb.json"),
         "unpack_profiles": Path("configs/release/unpack_profiles_ryyb.json"),
-        "raw_domain_profile": Path("configs/release/raw_domain_profile_v6_3.json"),
+        "raw_domain_profile": Path("configs/release/raw_domain_profile_v7_0.json"),
         "bpc_profiles": Path("configs/release/bpc_profiles_ryyb.json"),
         "lsc_profiles": Path("configs/release/lsc_profiles_ryyb.json"),
         "reference_isp_profile": Path("configs/release/reference_isp_profile.json"),
         "noise_profiles": Path("configs/release/noise_profiles_ryyb.json"),
         "buffer_contract": Path("configs/release/buffer_contract_v1.json"),
-        "quant_policy": Path("configs/release/quant_policy_v6_3_mixed.json"),
+        "quant_policy": Path("configs/release/quant_policy_v7_0_mixed.json"),
     }
     copied = {}
     for name, source in mapping.items():
@@ -424,7 +359,34 @@ def _copy_release_profiles(release_dir: Path) -> dict[str, Path]:
     return copied
 
 
-def run_v6_3_pipeline(config: V63PipelineConfig) -> dict[str, object]:
+def _write_lsq_gradient_audit(model: nn.Module, path: Path) -> dict[str, object]:
+    layers = {}
+    all_passed = True
+    for name, quantizer in iter_quantizers(model):
+        audit = quantizer.audit()
+        if not audit["per_channel"]:
+            continue
+        expected_count = int(audit["gradient_element_count"])
+        expected_factor = 1.0 / (expected_count * 127) ** 0.5 if expected_count else 0.0
+        actual_factor = float(audit["gradient_factor"])
+        relative_error = abs(actual_factor - expected_factor) / max(expected_factor, 1e-20)
+        passed = expected_count > 0 and relative_error <= 1e-7
+        all_passed = all_passed and passed
+        layers[name] = {
+            "channel_axis": audit["channel_axis"],
+            "n_channel": expected_count,
+            "q_positive": 127,
+            "expected_factor": expected_factor,
+            "actual_factor": actual_factor,
+            "relative_error": relative_error,
+            "passed": passed,
+        }
+    report = {"definition": "1/sqrt(N_channel*127)", "layers": layers, "all_passed": all_passed}
+    path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+def run_v7_pipeline(config: V70PipelineConfig) -> dict[str, object]:
     torch.manual_seed(config.seed)
     np.random.seed(config.seed)
     random.seed(config.seed)
@@ -447,248 +409,140 @@ def run_v6_3_pipeline(config: V63PipelineConfig) -> dict[str, object]:
         teacher, student, loader, _stage_config(config, "student_kd_temporal", config.kd_steps, 1e-4)
     )
 
-    candidate_root = output_dir / "candidates"
-    candidate_models: dict[str, nn.Module] = {}
-    candidate_q1_checkpoints: dict[str, Path] = {}
-    candidate_reports: dict[str, object] = {}
-    candidate_metrics: list[CandidateMetrics] = []
     pruner = StructuredMobileNAFPruner()
-
-    for candidate_id, topology in V6_3_CANDIDATE_TOPOLOGIES.items():
-        candidate_dir = candidate_root / candidate_id
-        candidate = copy.deepcopy(student).cpu()
-        pruning_report = pruner.prune_to_feature_channels(
-            candidate, (image, condition), [(image, condition)], topology
-        )
-        frozen = freeze_topology(candidate, candidate_dir / "fp16_topology")
-        recovery_initial = train_distillation_stage(
-            teacher,
-            candidate,
-            loader,
-            _stage_config(
-                config,
-                f"{candidate_id}_recovery",
-                config.recovery_steps_for(candidate_id),
-                5e-5,
-                candidate_dir / "training",
-            ),
-        )
-        recovery_raw_drop, recovery_ssim_drop, _, _ = _quality_metrics(
-            teacher, candidate, image, clean, condition
-        )
-        recovery_extension = None
-        initial_recovery_steps = config.recovery_steps_for(candidate_id)
-        maximum_recovery_steps = config.recovery_max_steps_for(candidate_id)
-        if maximum_recovery_steps < initial_recovery_steps:
-            raise ValueError(f"{candidate_id} 恢复最大步数小于默认步数")
-        if (
-            recovery_raw_drop > 0.10 or recovery_ssim_drop > 0.002
-        ) and maximum_recovery_steps > initial_recovery_steps:
-            recovery_extension = train_distillation_stage(
-                teacher,
-                candidate,
-                loader,
-                _stage_config(
-                    config,
-                    f"{candidate_id}_recovery_extension",
-                    maximum_recovery_steps - initial_recovery_steps,
-                    2e-5,
-                    candidate_dir / "training",
-                ),
-            )
-        recovery = {
-            "default_steps": initial_recovery_steps,
-            "maximum_steps": maximum_recovery_steps,
-            "quality_after_default": {
-                "raw_psnr_drop_db": recovery_raw_drop,
-                "ssim_drop": recovery_ssim_drop,
-            },
-            "extended_to_maximum": recovery_extension is not None,
-            "initial": recovery_initial,
-            "extension": recovery_extension,
-        }
-        phase1 = train_supervised_stage(
-            candidate,
-            phase1_loader,
-            _stage_config(
-                config,
-                f"{candidate_id}_phase1_fullsize",
-                config.phase1_steps,
-                1e-5,
-                candidate_dir / "training",
-            ),
-        )
-        q1_dir = candidate_dir / "q1_probe"
-        qat_model, q1_report = train_qat(
-            candidate,
-            loader,
-            lambda: _calibration_batches(
-                calibration_loader, config.calibration_frames, calibration_smoke_only
-            ),
-            QatPolicy(),
-            QatTrainingConfig(
-                output_dir=str(q1_dir),
-                device=config.device,
-                q1_steps=config.q1_steps,
-                q2_steps=config.q2_steps,
-                q3_steps=config.q3_steps,
-                checkpoint_interval=max(config.q1_steps, 1),
-                run_through_phase="q1",
-            ),
-            teacher=teacher,
-        )
-        q1_checkpoint = q1_dir / "checkpoints" / f"q1_step_{config.q1_steps}.pt"
-        if not q1_checkpoint.is_file():
-            raise RuntimeError(f"{candidate_id} 缺少 Q1 续训 Checkpoint")
-        candidate_q1_checkpoints[candidate_id] = q1_checkpoint
-        saturation_probe = _tune_activation_ranges(
-            qat_model, calibration_loader, config.calibration_frames, calibration_smoke_only
-        )
-        if not saturation_probe["passed"]:
-            raise RuntimeError(f"{candidate_id} 激活范围自适应后仍未通过 0.1% 饱和率门禁")
-        checkpoint_payload = torch.load(q1_checkpoint, map_location="cpu", weights_only=False)
-        checkpoint_payload["model"] = qat_model.state_dict()
-        checkpoint_payload["post_q1_range_tuning"] = saturation_probe["range_tuning_history"]
-        torch.save(checkpoint_payload, q1_checkpoint)
-        (candidate_dir / "activation_saturation_probe.json").write_text(
-            json.dumps(saturation_probe, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
-        prepare_qdq_export(qat_model)
-        reference_report = export_fixed_model(
-            qat_model,
-            candidate_dir / "onnx_reference",
-            config.export_mode,
-            filename="candidate_reference_qdq.onnx",
-        )["RYYB_4X3"]
-        mixed_report = export_fixed_model(
-            qat_model,
-            candidate_dir / "onnx_mixed",
-            config.export_mode,
-            mixed_precision_boundary=True,
-            filename="dark_preview_ryyb_4x3_v6_3_mixed.onnx",
-        )["RYYB_4X3"]
-        reference_path = candidate_dir / "onnx_reference" / "candidate_reference_qdq.onnx"
-        mixed_path = candidate_dir / "onnx_mixed" / "dark_preview_ryyb_4x3_v6_3_mixed.onnx"
-        raw_drop, ssim_drop, delta_e, bucket_drop = _quality_metrics(
-            teacher, qat_model, image, clean, condition
-        )
-        max_saturation = float(saturation_probe["maximum"])
-        operator_counts = reference_report["operator_counts"]
-        metrics = CandidateMetrics(
-            candidate_id=candidate_id,
-            raw_psnr_drop_db=raw_drop,
-            ssim_drop=ssim_drop,
-            delta_e00_increase=delta_e,
-            worst_camera_iso_drop_db=bucket_drop,
-            macs=estimate_macs_at_shape(candidate, image, condition),
-            activation_peak_bytes=_activation_peak_at_release_shape(candidate, image, condition),
-            cast_count=int(mixed_report["operator_counts"].get("Cast", 0)),
-            qdq_count=int(operator_counts.get("QuantizeLinear", 0) + operator_counts.get("DequantizeLinear", 0)),
-            ort_p95_ms=_benchmark_reference_onnx(reference_path, image, condition),
-            parameter_count=sum(parameter.numel() for parameter in candidate.parameters()),
-            onnx_size_bytes=mixed_path.stat().st_size,
-            max_saturation_rate=max_saturation,
-            numerical_valid=bool(reference_report["alignment"]["available"]),
-            graph_valid=(
-                not reference_report["unsupported_operators"]
-                and not mixed_report["unsupported_operators"]
-                and mixed_report["condition_cast_count"] == 1
-            ),
-            mixed_precision_valid=(
-                "QuantizeLinear" in reference_report["operators"]
-                and mixed_report["input_element_types"]["packed_raw"] == 10
-            ),
-        )
-        candidate_metrics.append(metrics)
-        candidate_models[candidate_id] = candidate
-        candidate_reports[candidate_id] = {
-            "pruning": asdict(pruning_report),
-            "frozen": frozen,
-            "recovery": recovery,
-            "phase1": phase1,
-            "q1": {
-                "policy": q1_report["policy"],
-                "config_hash": q1_report["config_hash"],
-                "run_through_phase": q1_report["run_through_phase"],
-                "q0_quantizer_count": len(q1_report["q0"]),
-                "history": q1_report["history"],
-                "film_audit": q1_report["film_audit"],
-            },
-            "q1_activation_saturation_probe": saturation_probe,
-            "reference_onnx": reference_report,
-            "mixed_onnx": mixed_report,
-            "metrics": asdict(metrics),
-        }
-
-    preselection_path = candidate_root / "preselection_metrics_v6_3.json"
-    preselection_path.write_text(
-        json.dumps([asdict(item) for item in candidate_metrics], ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    fixed_dir = output_dir / "fixed_topology"
+    fixed_model = copy.deepcopy(student).cpu()
+    pruning_report = pruner.prune_to_feature_channels(
+        fixed_model, (image, condition), [(image, condition)], V7_FIXED_FEATURE_CHANNELS
     )
-    selected, selection_report = select_best_candidate(candidate_metrics)
-    selection_report["smoke_only"] = smoke_only
-    selection_report["phase1_full_release_shape_executed"] = not phase1_smoke_only
-    selection_summary = converge_candidate_artifacts(
-        candidate_root, selected.candidate_id, selection_report
+    frozen = freeze_topology(fixed_model, fixed_dir / "fp16_topology")
+    recovery_initial = train_distillation_stage(
+        teacher, fixed_model, loader,
+        _stage_config(config, "fixed_topology_recovery", config.pruning_recovery_steps, 5e-5, fixed_dir / "training"),
     )
-    selected_model = candidate_models[selected.candidate_id]
-    selected_checkpoint = candidate_q1_checkpoints[selected.candidate_id]
+    recovery_raw_drop, recovery_ssim_drop, _, _ = _quality_metrics(teacher, fixed_model, image, clean, condition)
+    recovery_extension = None
+    if (recovery_raw_drop > 0.10 or recovery_ssim_drop > 0.002) and config.pruning_recovery_max_steps > config.pruning_recovery_steps:
+        recovery_extension = train_distillation_stage(
+            teacher, fixed_model, loader,
+            _stage_config(config, "fixed_topology_recovery_extension",
+                          config.pruning_recovery_max_steps - config.pruning_recovery_steps, 2e-5, fixed_dir / "training"),
+        )
+    recovery = {
+        "default_steps": config.pruning_recovery_steps,
+        "maximum_steps": config.pruning_recovery_max_steps,
+        "quality_after_default": {"raw_psnr_drop_db": recovery_raw_drop, "ssim_drop": recovery_ssim_drop},
+        "extended_to_maximum": recovery_extension is not None,
+        "initial": recovery_initial,
+        "extension": recovery_extension,
+    }
+    phase1 = train_supervised_stage(
+        fixed_model, phase1_loader,
+        _stage_config(config, "fixed_topology_phase1_fullsize", config.phase1_steps, 1e-5, fixed_dir / "training"),
+    )
+    q1_dir = fixed_dir / "q1_probe"
+    qat_model, q1_report = train_qat(
+        fixed_model, loader,
+        lambda: _calibration_batches(calibration_loader, config.calibration_frames, calibration_smoke_only),
+        QatPolicy(),
+        QatTrainingConfig(output_dir=str(q1_dir), device=config.device, q1_steps=config.q1_steps,
+                          q2_steps=config.q2_steps, q3_steps=config.q3_steps,
+                          checkpoint_interval=max(config.q1_steps, 1), run_through_phase="q1"),
+        teacher=teacher,
+    )
+    q1_checkpoint = q1_dir / "checkpoints" / f"q1_step_{config.q1_steps}.pt"
+    if not q1_checkpoint.is_file():
+        raise RuntimeError("V7.0 固定拓扑缺少 Q1 续训 Checkpoint")
+    saturation_probe = _tune_activation_ranges(qat_model, calibration_loader, config.calibration_frames, calibration_smoke_only)
+    if not saturation_probe["passed"]:
+        raise RuntimeError("V7.0 固定拓扑激活范围未通过 0.1% 门禁")
+    checkpoint_payload = torch.load(q1_checkpoint, map_location="cpu", weights_only=False)
+    checkpoint_payload["model"] = qat_model.state_dict()
+    checkpoint_payload["post_q1_range_tuning"] = saturation_probe["range_tuning_history"]
+    torch.save(checkpoint_payload, q1_checkpoint)
 
     final_qat_model, final_qat_report = train_qat(
-        selected_model,
+        fixed_model,
         loader,
         lambda: _calibration_batches(
             calibration_loader, config.calibration_frames, calibration_smoke_only
         ),
         QatPolicy(),
         QatTrainingConfig(
-            output_dir=str(output_dir / "winner_q2_q3"),
+            output_dir=str(output_dir / "fixed_q2_q3"),
             device=config.device,
             q1_steps=config.q1_steps,
             q2_steps=config.q2_steps,
             q3_steps=config.q3_steps,
             checkpoint_interval=max(config.q1_steps, config.q2_steps, config.q3_steps, 1),
-            resume_from=str(selected_checkpoint),
+            resume_from=str(q1_checkpoint),
             run_through_phase="q3",
         ),
         teacher=teacher,
     )
-    dynamic_affine_report = _dynamic_affine_audit(final_qat_model.cpu(), image, condition)
+    dynamic_affine_report = final_qat_report["film_audit"]
+    if config.export_mode == "release" and not dynamic_affine_report["all_passed"]:
+        raise RuntimeError("V7.0 FiLM 三路径量化审计失败")
+    lsq_gradient_path = output_dir / "lsq_gradient_audit_v7_0.json"
+    lsq_gradient_report = _write_lsq_gradient_audit(final_qat_model, lsq_gradient_path)
+    if config.export_mode == "release" and not lsq_gradient_report["all_passed"]:
+        raise RuntimeError("V7.0 Per-channel LSQ Gradient Factor 审计失败")
     prepare_qdq_export(final_qat_model)
 
-    release_dir = output_dir / "release_v6_3"
+    release_dir = output_dir / "release_v7_0"
     release_dir.mkdir(parents=True, exist_ok=True)
     final_onnx_report = export_fixed_model(
         final_qat_model,
         release_dir,
         config.export_mode,
         mixed_precision_boundary=True,
-        filename="dark_preview_ryyb_4x3_v6_3_mixed.onnx",
+        filename="dark_preview_ryyb_4x3_v7_0_mixed.onnx",
     )["RYYB_4X3"]
-    weights_path = release_dir / "model_v6_3_mixed_qat.safetensors"
+    weights_path = release_dir / "model_v7_0_mixed_qat.safetensors"
     shutil.copy2(final_qat_report["qat_weights"], weights_path)
-    topology_path = release_dir / "topology_v6_3.json"
-    topology = selected_model.topology_manifest()
+    topology_path = release_dir / "topology_v7_0_fixed.json"
+    topology = fixed_model.topology_manifest()
+    fixed_parameter_count = sum(parameter.numel() for parameter in fixed_model.parameters())
+    fixed_release_macs = estimate_macs_at_shape(fixed_model, image, condition)
     topology.update({
-        "selected_candidate_id": selected.candidate_id,
+        "fixed_topology_id": V7_FIXED_TOPOLOGY_ID,
+        "parameter_count": fixed_parameter_count,
+        "macs_at_release_shape": fixed_release_macs,
         "weights_file": weights_path.name,
         "weights_sha256": sha256_file(weights_path),
-        "quantized_wrapper": "fixed_v6_3_mixed_lsqplus",
+        "quantized_wrapper": "fixed_v7_0_mixed_lsqplus_int8_only",
     })
     topology_path.write_text(json.dumps(topology, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     copied_profiles = _copy_release_profiles(release_dir)
-    development_selection_path = release_dir / "development_selection_v6_3.json"
-    shutil.copy2(candidate_root / "development_selection_v6_3.json", development_selection_path)
-    selection_markdown_path = release_dir / "selection_report_v6_3.md"
-    _write_selection_markdown(selection_markdown_path, selection_summary, smoke_only)
-    dynamic_affine_audit_path = release_dir / "dynamic_affine_integer_audit_v6_3.json"
+    fixed_topology_report_path = release_dir / "fixed_topology_report_v7_0.md"
+    fixed_topology_report_path.write_text(
+        "# V7.0 固定拓扑报告\n\n"
+        f"- Topology ID：`{V7_FIXED_TOPOLOGY_ID}`\n"
+        "- Feature Width：`[16,32,48,112]`\n"
+        f"- 参数量：`{fixed_parameter_count}`\n"
+        f"- 发布 Shape MAC：`{fixed_release_macs}`\n"
+        "- 结构选择：产品决策已冻结，不执行候选排序。\n",
+        encoding="utf-8",
+    )
+    q0_path = release_dir / "q0_fp_calibration_report_v7_0.json"
+    q0_path.write_text(
+        json.dumps(
+            {"quantizers": q1_report["q0"], "fp_equivalence": q1_report["q0_fp_equivalence"]},
+            ensure_ascii=False,
+            indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
+    shutil.copy2(lsq_gradient_path, release_dir / lsq_gradient_path.name)
+    lsq_gradient_release_path = release_dir / lsq_gradient_path.name
+    dynamic_affine_audit_path = release_dir / "film_quantization_audit_v7_0.json"
     dynamic_affine_audit_path.write_text(
         json.dumps(dynamic_affine_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     lite_sca_report = audit_lite_sca_quantization(final_qat_model)
     if lite_sca_report["lite_sca_count"] != 8 or not lite_sca_report["all_quantized"]:
-        raise RuntimeError("V6.3 Lite-SCA 数量或量化边界审计失败")
-    lite_sca_audit_path = release_dir / "lite_sca_quantization_audit_v6_3.json"
+        raise RuntimeError("V7.0 Lite-SCA 数量或量化边界审计失败")
+    lite_sca_audit_path = release_dir / "lite_sca_quantization_audit_v7_0.json"
     lite_sca_audit_path.write_text(
         json.dumps(lite_sca_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -703,34 +557,34 @@ def run_v6_3_pipeline(config: V63PipelineConfig) -> dict[str, object]:
         json.dumps(dma_pool.audit(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    onnx_path = release_dir / "dark_preview_ryyb_4x3_v6_3_mixed.onnx"
+    onnx_path = release_dir / "dark_preview_ryyb_4x3_v7_0_mixed.onnx"
     om_report = compile_single_om(OmCompileConfig(
         onnx_path=str(onnx_path),
         output_dir=str(release_dir / "om"),
         soc_version=config.soc_version,
         profile_mode=config.export_mode,
-        artifact_stem="dark_preview_ryyb_4x3_v6_3_int8_fp16",
-        report_filename="atc_compile_report_v6_3.json",
+        artifact_stem="dark_preview_ryyb_4x3_v7_0_int8_fp16",
+        report_filename="atc_compile_report_v7_0.json",
     ))
-    atc_report_path = release_dir / "om" / "atc_compile_report_v6_3.json"
+    atc_report_path = release_dir / "om" / "atc_compile_report_v7_0.json"
     onnx_report_path = release_dir / "onnx_export_report.json"
     artifacts = {
         "weights": weights_path,
         "topology": topology_path,
         **copied_profiles,
         "onnx": onnx_path,
-        "development_selection": development_selection_path,
-        "selection_report": selection_markdown_path,
+        "fixed_topology_report": fixed_topology_report_path,
+        "q0_fp_calibration": q0_path,
+        "lsq_gradient_audit": lsq_gradient_release_path,
+        "film_quantization_audit": dynamic_affine_audit_path,
         "lite_sca_audit": lite_sca_audit_path,
-        "dynamic_affine_audit": dynamic_affine_audit_path,
         "onnx_export_report": onnx_report_path,
         "buffer_contract_simulation": buffer_simulation_path,
         "atc_compile_report": atc_report_path,
     }
-    manifest = build_v6_3_engineering_manifest(
-        release_dir / "model_manifest_v6_3.json",
+    manifest = build_v7_engineering_manifest(
+        release_dir / "model_manifest_v7_0.json",
         artifacts,
-        selected.candidate_id,
         om_report.get("om_path"),
         profile_mode=config.export_mode,
         compile_height=int(final_onnx_report["compile_height"]),
@@ -748,39 +602,19 @@ def run_v6_3_pipeline(config: V63PipelineConfig) -> dict[str, object]:
         "quantizer_count": len(final_qat_report["quantizers"]),
         "film_audit": final_qat_report["film_audit"],
         "full_report_local_path": str(
-            output_dir / "winner_q2_q3" / "QAT训练与量化审计.json"
+            output_dir / "fixed_q2_q3" / "QAT训练与量化审计.json"
         ),
         "limitations": final_qat_report["limitations"],
     }
 
-    # 最终制品已复制并 Hash；临时候选区不再保留任何可执行模型。
-    selected_candidate_dir = (candidate_root / selected.candidate_id).resolve()
-    if selected_candidate_dir.parent != candidate_root.resolve():
-        raise RuntimeError("最终候选清理目标越界")
-    if candidate_root.exists():
-        shutil.rmtree(candidate_root)
-    # 清理可能由早期 V6.3 开发构建放入共享训练目录的候选输出。
-    # shared training directory. Remove only those validated legacy targets so
-    # loser weights cannot survive an upgraded rerun.
-    legacy_candidate_outputs = []
-    training_root = (output_dir / "training").resolve()
-    for candidate_id in V6_3_CANDIDATE_TOPOLOGIES:
-        for suffix in ("recovery", "recovery_extension", "phase1_fullsize"):
-            target = (training_root / f"{candidate_id}_{suffix}").resolve()
-            if target.parent != training_root:
-                raise RuntimeError("遗留候选清理目标越界")
-            if target.exists():
-                shutil.rmtree(target)
-                legacy_candidate_outputs.append(str(target))
-
     summary = {
-        "status": "v6_3_engineering_completed",
-        "v6_3_architecture_frozen": True,
+        "status": "v7_0_engineering_completed",
+        "v7_0_architecture_frozen": True,
+        "fixed_topology_id": V7_FIXED_TOPOLOGY_ID,
+        "topology_selection_complete": True,
+        "quantization_semantics_frozen": True,
         "config": asdict(config),
         "smoke_only": smoke_only,
-        "selected_candidate_id": selected.candidate_id,
-        "development_selected": False,
-        "selection_evidence": "cpu_smoke_only",
         "lite_sca_target_pending": True,
         "dynamic_affine_target_pending": True,
         "target_validated": False,
@@ -789,41 +623,41 @@ def run_v6_3_pipeline(config: V63PipelineConfig) -> dict[str, object]:
             "teacher": teacher_report,
             "student": student_report,
             "kd_temporal_attention": kd_report,
-            "candidates": candidate_reports,
-            "selection": selection_summary,
-            "winner_q2_q3": final_qat_summary,
-            "dynamic_affine_integer": dynamic_affine_report,
+            "fixed_topology": {"pruning": asdict(pruning_report), "frozen": frozen, "recovery": recovery, "phase1": phase1},
+            "q1": {"q0": q1_report["q0"], "q0_fp_equivalence": q1_report["q0_fp_equivalence"], "history": q1_report["history"], "saturation": saturation_probe},
+            "fixed_q2_q3": final_qat_summary,
+            "film_quantization": dynamic_affine_report,
+            "lsq_gradient": lsq_gradient_report,
             "lite_sca_quantization": lite_sca_report,
             "final_onnx": final_onnx_report,
             "om": om_report,
         },
         "manifest": manifest,
         "limitations": [
-            "SIDD smoke_only 只能证明工程链路与相对选优流程",
+            "SIDD smoke_only 只能证明固定拓扑工程链路",
             "没有商用 ATC/麒麟9000，Dynamic Affine Fusion 与 100% NPU 未验证",
             "Lite-SCA 目标算子融合、DDR访问和功耗未验证",
             "0.2ms Fence同步、8ms P95、功耗与热稳态未验证",
         ],
-        "removed_legacy_candidate_outputs": legacy_candidate_outputs,
     }
-    summary_path = output_dir / "V6.3全流程摘要.json"
+    summary_path = output_dir / "V7.0全流程摘要.json"
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="AI RAW Denoise V6.3 完整开发流水线")
-    parser.add_argument("--config", default="configs/train/v6_3_cpu_全流程.yaml")
+    parser = argparse.ArgumentParser(description="AI RAW Denoise V7.0 完整开发流水线")
+    parser.add_argument("--config", default="configs/train/v7_0_cpu_全流程.yaml")
     return parser
 
 
 def main() -> None:
     args = build_parser().parse_args()
-    config = V63PipelineConfig.from_yaml(args.config)
-    result = run_v6_3_pipeline(config)
+    config = V70PipelineConfig.from_yaml(args.config)
+    result = run_v7_pipeline(config)
     print(json.dumps({
         "status": result["status"],
-        "selected_candidate_id": result["selected_candidate_id"],
+        "fixed_topology_id": result["fixed_topology_id"],
         "output_dir": config.output_dir,
     }, ensure_ascii=False))
 

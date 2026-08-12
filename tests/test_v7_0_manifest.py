@@ -3,24 +3,24 @@ from pathlib import Path
 import pytest
 
 from ai_isp.export.om_release import (
-    V6_3_REQUIRED_ARTIFACTS,
-    build_v6_3_engineering_manifest,
-    promote_v6_3_manifest,
+    V7_REQUIRED_ARTIFACTS,
+    build_v7_engineering_manifest,
+    promote_v7_manifest,
 )
 
 
-def test_v6_3_manifest_contains_all_hashes_and_cannot_promote_without_target_evidence(tmp_path: Path) -> None:
+def test_v7_manifest_contains_fixed_topology_hashes_and_fails_closed(tmp_path: Path) -> None:
     artifacts = {}
-    for name in V6_3_REQUIRED_ARTIFACTS:
-        filename = "model_v6_3_mixed_qat.safetensors" if name == "weights" else f"{name}.json"
+    for name in V7_REQUIRED_ARTIFACTS:
+        filename = "model_v7_0_mixed_qat.safetensors" if name == "weights" else f"{name}.json"
         path = tmp_path / filename
-        path.write_text(name, encoding="utf-8")
+        content = '{"fixed_topology_id":"V7-FIXED-16x32x48x112","feature_channels":[16,32,48,112],"parameter_count":695284,"macs_at_release_shape":31004354048}' if name == "topology" else name
+        path.write_text(content, encoding="utf-8")
         artifacts[name] = path
-    manifest = build_v6_3_engineering_manifest(
-        tmp_path / "model_manifest_v6_3.json", artifacts, "S3-48-16"
-    )
-    assert manifest["v6_3_architecture_frozen"] is True
-    assert manifest["development_selected"] is False
+    manifest = build_v7_engineering_manifest(tmp_path / "model_manifest_v7_0.json", artifacts)
+    assert manifest["v7_0_architecture_frozen"] is True
+    assert manifest["fixed_topology_id"] == "V7-FIXED-16x32x48x112"
+    assert manifest["topology_selection_complete"] is True
     assert manifest["lite_sca_target_pending"] is True
     assert manifest["dynamic_affine_target_pending"] is True
     assert manifest["target_validated"] is False
@@ -43,4 +43,4 @@ def test_v6_3_manifest_contains_all_hashes_and_cannot_promote_without_target_evi
         "rollback_verified": True,
     }
     with pytest.raises(RuntimeError):
-        promote_v6_3_manifest(manifest, evidence)
+        promote_v7_manifest(manifest, evidence)

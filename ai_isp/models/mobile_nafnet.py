@@ -1,4 +1,4 @@
-"""V6.3 固定 RYYB 4:3 输入的 Conditional MobileNAFNet。"""
+"""V7.0 固定 RYYB 4:3 输入的 Conditional MobileNAFNet。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .static_simple_gate import StaticSimpleGate
 
 
 class LiteSCA(nn.Module):
-    """V6.3 低分辨率通道校准：GAP→C×C Conv→HardSigmoid→Scale。"""
+    """V7.0 低分辨率通道校准：GAP→C×C Conv→HardSigmoid→Scale。"""
 
     def __init__(self, channels: int) -> None:
         super().__init__()
@@ -23,7 +23,7 @@ class LiteSCA(nn.Module):
         self.channels = int(channels)
         self.pool = nn.AdaptiveAvgPool2d(1)
         self.channel_conv = nn.Conv2d(channels, channels, 1)
-        # V6.3 QAT 转换器在副本上注入这些量化边界；FP32 模型保持纯净。
+        # V7.0 QAT 转换器在副本上注入这些量化边界；FP32 模型保持纯净。
         self.feature_quant: nn.Module = nn.Identity()
         self.scale_quant: nn.Module = nn.Identity()
         self.output_quant: nn.Module = nn.Identity()
@@ -135,7 +135,7 @@ class UpsampleConv(nn.Module):
 
 @dataclass(frozen=True)
 class MobileNAFNetConfig:
-    architecture_version: str = "6.3"
+    architecture_version: str = "7.0"
     image_channels: int = 4
     base_width: int = 16
     encoder_blocks: tuple[int, int, int] = (2, 2, 4)
@@ -153,8 +153,8 @@ class MobileNAFNetW16(nn.Module):
         super().__init__()
         self.config = config or MobileNAFNetConfig()
         cfg = self.config
-        if cfg.architecture_version != "6.3":
-            raise ValueError("main 分支只允许 V6.3 MobileNAFNet 架构")
+        if cfg.architecture_version != "7.0":
+            raise ValueError("main 分支只允许 V7.0 MobileNAFNet 架构")
         if cfg.condition_dim != 24:
             raise ValueError("Condition 维度必须为 24")
         allowed_sca_stages = {"encoder_stage_3", "middle"}
@@ -302,7 +302,7 @@ class MobileNAFNetW16(nn.Module):
 
 
 def build_mobile_nafnet_w16() -> MobileNAFNetW16:
-    """创建 V6.3 Dense W16 冻结模型。"""
+    """创建 V7.0 Dense W16 训练源模型。"""
 
     return MobileNAFNetW16(MobileNAFNetConfig())
 
@@ -310,7 +310,7 @@ def build_mobile_nafnet_w16() -> MobileNAFNetW16:
 def build_mobile_nafnet_from_topology(
     feature_channels: Sequence[int],
     *,
-    architecture_version: str = "6.3",
+    architecture_version: str = "7.0",
     middle_blocks: int | None = None,
     lite_sca_stages: Sequence[str] | None = None,
 ) -> MobileNAFNetW16:
@@ -319,8 +319,8 @@ def build_mobile_nafnet_from_topology(
     channels = tuple(int(value) for value in feature_channels)
     if len(channels) != 4:
         raise ValueError("feature_channels 必须恰好包含四级宽度")
-    if architecture_version != "6.3":
-        raise ValueError("main 分支只允许加载 V6.3 冻结拓扑")
+    if architecture_version != "7.0":
+        raise ValueError("main 分支只允许加载 V7.0 冻结拓扑")
     resolved_middle = 4 if middle_blocks is None else int(middle_blocks)
     resolved_sca = (
         ("encoder_stage_3", "middle")
@@ -334,3 +334,13 @@ def build_mobile_nafnet_from_topology(
         feature_channels=channels,
         lite_sca_stages=resolved_sca,
     ))
+
+
+V7_FIXED_TOPOLOGY_ID = "V7-FIXED-16x32x48x112"
+V7_FIXED_FEATURE_CHANNELS = (16, 32, 48, 112)
+
+
+def build_mobile_nafnet_v7_fixed() -> MobileNAFNetW16:
+    """创建唯一允许发布的 V7.0 固定剪枝拓扑。"""
+
+    return build_mobile_nafnet_from_topology(V7_FIXED_FEATURE_CHANNELS)

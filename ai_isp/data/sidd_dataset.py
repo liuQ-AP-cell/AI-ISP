@@ -107,7 +107,7 @@ def augment_packed_pair(
 
     k = int(rotation_quarters) % 4
     if k % 2:
-        raise ValueError("V6.3 绝对禁止 90°/270° Rotation")
+        raise ValueError("V7.0 绝对禁止 90°/270° Rotation")
     noisy = torch.rot90(noisy, k, dims=(-2, -1))
     clean = torch.rot90(clean, k, dims=(-2, -1))
     if horizontal_flip:

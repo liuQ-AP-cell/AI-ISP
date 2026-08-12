@@ -1,4 +1,4 @@
-"""V6.3 唯一 RYYB 4:3 静态输入的唯一来源。"""
+"""V7.0 唯一 RYYB 4:3 静态输入的唯一来源。"""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ FIXED_RYYB_PROFILE = StaticProfile(
 
 
 def select_profile(valid_width: int, valid_height: int) -> StaticProfile:
-    """V6.3 只接受一个固定 Packed RAW 尺寸。"""
+    """V7.0 只接受一个固定 Packed RAW 尺寸。"""
 
     profile = FIXED_RYYB_PROFILE
     if profile.valid_width == valid_width and profile.valid_height == valid_height:

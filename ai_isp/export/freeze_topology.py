@@ -45,7 +45,7 @@ def load_frozen_topology(topology_path: str | Path) -> MobileNAFNetW16:
         raise ValueError("冻结权重 Hash 与拓扑清单不一致")
     model = build_mobile_nafnet_from_topology(
         topology["feature_channels"],
-        architecture_version=str(topology.get("architecture_version", "6.3")),
+        architecture_version=str(topology.get("architecture_version", "7.0")),
         middle_blocks=int(topology.get("middle_blocks", 4)),
         lite_sca_stages=topology.get("lite_sca_stages", ("encoder_stage_3", "middle")),
     )

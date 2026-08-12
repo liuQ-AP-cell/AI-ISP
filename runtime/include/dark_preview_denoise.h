@@ -8,7 +8,7 @@
 
 namespace ai_isp {
 
-// V6.3 fail-closed contract: every failure returns the original RAW or hands
+// V7.0 fail-closed contract: every failure returns the original RAW or hands
 // control back to the conventional ISP NR path.
 enum class Status {
   kOk,

@@ -14,7 +14,7 @@ from ai_isp.data import (
 from ai_isp.data.pack_raw import normalize_packed_raw
 
 
-def test_post_blc_lsc_normalization_does_not_subtract_black_twice() -> None:
+def test_v7_post_blc_lsc_normalization_does_not_subtract_black_twice() -> None:
     packed = np.full((4, 2, 2), 64.0, dtype=np.float32)
     legacy = normalize_packed_raw(packed, 64.0, 1023.0)
     post_blc = normalize_post_blc_lsc_packed_raw(packed, 64.0, 1023.0)

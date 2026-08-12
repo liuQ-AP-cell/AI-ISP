@@ -1,5 +1,5 @@
 {
-  "version": "6.3.0",
+  "version": "7.0.0",
   "raw_domain_state": "LINEAR_POST_BLC_BPC_LSC_PRE_DGAIN",
   "blc_applied": true,
   "bpc_applied": true,

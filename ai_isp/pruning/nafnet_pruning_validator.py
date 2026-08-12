@@ -134,7 +134,7 @@ class NAFNetPruningValidator:
 
     def __init__(self, round_to: int = 16) -> None:
         if round_to != 16:
-            raise ValueError("V6.3 结构化剪枝只允许 round_to=16")
+            raise ValueError("V7.0 结构化剪枝只允许 round_to=16")
         self.round_to = round_to
 
     def build_dependency_graph(
@@ -296,7 +296,7 @@ class NAFNetPruningValidator:
 
 
 class StructuredMobileNAFPruner:
-    """按 Stage 重要度渐进生成 V6.3 固定 16 对齐候选。"""
+    """按 Stage 重要度执行 V7.0 固定 16 对齐结构化剪枝。"""
 
     def __init__(self, validator: NAFNetPruningValidator | None = None) -> None:
         self.validator = validator or NAFNetPruningValidator()

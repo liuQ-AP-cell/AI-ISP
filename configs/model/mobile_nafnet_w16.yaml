@@ -1,5 +1,5 @@
-# Conditional MobileNAFNet-W16 Dark Preview V6.3 Dense 冻结拓扑
-architecture_version: "6.3"
+# Conditional MobileNAFNet-W16 Dark Preview V7.0 Dense 训练源拓扑
+architecture_version: "7.0"
 camera_scope: [main_ryyb, tele_ryyb]
 fixed_input_shape: [1, 4, 768, 1024]
 channel_semantics: [R, Yr, Yb, B]

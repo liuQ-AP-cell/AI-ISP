@@ -1,4 +1,4 @@
-"""V6.3 单一 RYYB 4:3 混合精度 ONNX 导出、图审计与数值对齐。"""
+"""V7.0 单一 RYYB 4:3 混合精度 ONNX 导出、图审计与数值对齐。"""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ def prepare_export_model(
     if not gates:
         raise ValueError("部署模型没有 StaticSimpleGate，疑似导出了错误拓扑")
     if isinstance(deploy, MobileNAFNetW16) and len(lite_sca) != 8:
-        raise ValueError(f"V6.3 部署模型必须恰好包含8个 Lite-SCA，收到 {len(lite_sca)}")
+        raise ValueError(f"V7.0 部署模型必须恰好包含8个 Lite-SCA，收到 {len(lite_sca)}")
     if lite_sca and not all(item["name"].startswith(("encoders.2.", "middle.")) for item in lite_sca):
         raise ValueError("Lite-SCA 只能位于 Encoder Stage3 和 Middle")
     return deploy, {
@@ -297,6 +297,6 @@ def export_fixed_model(
 
 
 def export_static_profiles(model: nn.Module, output_dir: str | Path, profile_mode: str = "smoke"):
-    """导出 V6.3 冻结的单一静态 Shape。"""
+    """导出 V7.0 冻结的单一静态 Shape。"""
 
     return export_fixed_model(model, output_dir, profile_mode)

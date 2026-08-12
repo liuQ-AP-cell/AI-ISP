@@ -1,10 +1,10 @@
-"""V6.3 固定混合精度 LSQ+、Lite-SCA 与 Dynamic Affine 审计组件。"""
+"""V7.0 固定混合精度 INT8 LSQ+、Lite-SCA 与 Dynamic Affine 审计组件。"""
 
 from .dynamic_affine import QuantTensorSpec, audit_dynamic_affine_equivalence, integer_dynamic_affine_reference
 
 from .lsqplus_qat import (
     FilmPrecisionGateResult,
-    LearnableFakeQuant,
+    LearnableInt8FakeQuant,
     QatPolicy,
     audit_film_quantization,
     audit_lite_sca_quantization,
@@ -17,7 +17,7 @@ from .lsqplus_qat import (
 )
 
 __all__ = [
-    "LearnableFakeQuant",
+    "LearnableInt8FakeQuant",
     "QuantTensorSpec",
     "FilmPrecisionGateResult",
     "QatPolicy",

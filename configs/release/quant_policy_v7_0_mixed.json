@@ -1,0 +1,14 @@
+{
+  "version": "7.0.0-engineering",
+  "precision_policy": "fixed_v7_0_mixed_lsqplus_int8_only",
+  "weights": {"bits": 8, "dtype": "int8", "signed": true, "symmetric": true, "granularity": "per_output_channel", "zero_point": 0},
+  "activations": {"bits": 8, "dtype": "int8", "signed": true, "granularity": "per_tensor", "lsqplus_offset": true},
+  "q0": {"activation_observer": true, "activation_fake_quant": false, "weight_fake_quant": false, "weight_scale_init": "after_q0_before_q1"},
+  "lsq_gradient": {"per_channel_weight_n": "elements_per_output_channel", "formula": "1/sqrt(N_channel*127)"},
+  "fp16_islands": ["raw_input", "intro", "condition_mlp", "film_heads", "stage2_film_apply", "mobile_naf_residual_add", "ending", "noise_pred"],
+  "int8_regions": ["encoder_decoder_backbone", "depthwise_conv", "pointwise_conv", "simple_gate", "lite_sca", "stage3_dynamic_affine", "middle_dynamic_affine"],
+  "condition_cast": {"input": "fp32", "target": "fp16", "count": 1},
+  "dynamic_affine": {"three_path_audit": true, "reject_dequant_fp16_mul_add_quant": true, "target_pending": true},
+  "schedule": {"p0": 160000, "p0_max": 220000, "p1": 10000, "q1": 2000, "q2_min": 50000, "q2_max": 80000, "q3": 10000},
+  "release_ready": false
+}
